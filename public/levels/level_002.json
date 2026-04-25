@@ -1,0 +1,50 @@
+{
+  "id": "level_002",
+  "name": "Crossroads",
+  "difficulty": 2,
+  "par": 2400,
+  "timeLimit": 110,
+  "nodes": [
+    { "id": "n1", "pos": { "x": -5, "y": -2 }, "kind": "spawn" },
+    { "id": "n2", "pos": { "x": -5, "y": 2 }, "kind": "spawn" },
+    { "id": "n3", "pos": { "x": 0, "y": 0 }, "kind": "junction" },
+    { "id": "n4", "pos": { "x": 5, "y": -2 }, "kind": "stop" },
+    { "id": "n5", "pos": { "x": 5, "y": 2 }, "kind": "stop" }
+  ],
+  "edges": [
+    { "id": "e1", "a": "n1", "b": "n3" },
+    { "id": "e2", "a": "n2", "b": "n3" },
+    { "id": "e3", "a": "n3", "b": "n4" },
+    { "id": "e4", "a": "n3", "b": "n5" }
+  ],
+  "stops": [
+    { "nodeId": "n4", "passengers": ["red", "red", "red", "yellow"] },
+    { "nodeId": "n5", "passengers": ["blue", "blue", "yellow"] }
+  ],
+  "spawns": [
+    { "edgeId": "e1", "at": 2, "busColor": "red" },
+    { "edgeId": "e2", "at": 5, "busColor": "blue" },
+    { "edgeId": "e1", "at": 14, "busColor": "yellow" },
+    { "edgeId": "e2", "at": 22, "busColor": "red" },
+    { "edgeId": "e1", "at": 30, "busColor": "blue" },
+    { "edgeId": "e2", "at": 40, "busColor": "yellow" },
+    { "edgeId": "e1", "at": 52, "busColor": "red" },
+    { "edgeId": "e2", "at": 64, "busColor": "blue" }
+  ],
+  "tools": [
+    {
+      "id": "sw1",
+      "type": "switch",
+      "nodeId": "n3",
+      "config": { "options": ["e3", "e4"] }
+    },
+    {
+      "id": "sl1",
+      "type": "stoplight",
+      "edgeId": "e2"
+    }
+  ],
+  "objectives": [
+    { "type": "delivery", "target": 7 }
+  ]
+}

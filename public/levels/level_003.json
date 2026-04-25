@@ -1,0 +1,63 @@
+{
+  "id": "level_003",
+  "name": "Loop the Loop",
+  "difficulty": 3,
+  "par": 3600,
+  "timeLimit": 130,
+  "nodes": [
+    { "id": "n1", "pos": { "x": -6, "y": 0 }, "kind": "spawn" },
+    { "id": "n2", "pos": { "x": -2, "y": 0 }, "kind": "junction" },
+    { "id": "n3", "pos": { "x": 2, "y": 0 }, "kind": "junction" },
+    { "id": "n4", "pos": { "x": 6, "y": 0 }, "kind": "stop" },
+    { "id": "n5", "pos": { "x": 0, "y": 3 }, "kind": "stop" },
+    { "id": "n6", "pos": { "x": 0, "y": -3 }, "kind": "stop" }
+  ],
+  "edges": [
+    { "id": "e1", "a": "n1", "b": "n2" },
+    { "id": "e2", "a": "n2", "b": "n3" },
+    { "id": "e3", "a": "n3", "b": "n4" },
+    { "id": "e4", "a": "n2", "b": "n5" },
+    { "id": "e5", "a": "n3", "b": "n5" },
+    { "id": "e6", "a": "n2", "b": "n6" },
+    { "id": "e7", "a": "n3", "b": "n6" }
+  ],
+  "stops": [
+    { "nodeId": "n4", "passengers": ["red", "red", "blue"] },
+    { "nodeId": "n5", "passengers": ["yellow", "yellow", "green"] },
+    { "nodeId": "n6", "passengers": ["green", "purple", "purple"] }
+  ],
+  "spawns": [
+    { "edgeId": "e1", "at": 1, "busColor": "yellow" },
+    { "edgeId": "e1", "at": 8, "busColor": "green" },
+    { "edgeId": "e1", "at": 16, "busColor": "purple" },
+    { "edgeId": "e1", "at": 26, "busColor": "red" },
+    { "edgeId": "e1", "at": 36, "busColor": "yellow" },
+    { "edgeId": "e1", "at": 46, "busColor": "blue" },
+    { "edgeId": "e1", "at": 58, "busColor": "green" },
+    { "edgeId": "e1", "at": 70, "busColor": "purple" },
+    { "edgeId": "e1", "at": 82, "busColor": "red" }
+  ],
+  "tools": [
+    {
+      "id": "sw1",
+      "type": "switch",
+      "nodeId": "n2",
+      "config": { "options": ["e2", "e4", "e6"] }
+    },
+    {
+      "id": "sw2",
+      "type": "switch",
+      "nodeId": "n3",
+      "config": { "options": ["e3", "e5", "e7"] }
+    },
+    {
+      "id": "sz1",
+      "type": "speedZone",
+      "edgeId": "e2",
+      "config": { "multiplier": 1.7 }
+    }
+  ],
+  "objectives": [
+    { "type": "delivery", "target": 8 }
+  ]
+}
