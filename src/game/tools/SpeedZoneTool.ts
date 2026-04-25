@@ -8,10 +8,11 @@ export class SpeedZoneTool implements Tool {
   obj: THREE.Object3D;
   multiplier: number;
 
-  constructor(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, pos: THREE.Vector3) {
+  constructor(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, pos: THREE.Vector3, yaw: number) {
     this.def = def;
     this.obj = assets.get("tool_speedzone");
     this.obj.position.copy(pos);
+    this.obj.rotation.y = yaw;
     parent.add(this.obj);
     this.multiplier = ((def.config ?? {}) as { multiplier?: number }).multiplier ?? 1.6;
   }

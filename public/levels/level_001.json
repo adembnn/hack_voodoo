@@ -32,7 +32,8 @@
     { "nodeId": "exit" }
   ],
   "tools": [
-    { "id": "sw_in", "type": "switch", "nodeId": "j1", "config": { "options": ["e_top1", "e_bot1"] } }
+    { "id": "sw_in", "type": "switch", "nodeId": "j1", "config": { "options": ["e_top1", "e_bot1"] } },
+    { "id": "br_bot", "type": "barrier", "edgeId": "e_bot1" }
   ],
   "objectives": [
     { "type": "delivery", "target": 8 }

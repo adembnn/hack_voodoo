@@ -10,10 +10,11 @@ export class StoplightTool implements Tool {
   isRed = true;
   private visual: THREE.Object3D;
 
-  constructor(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, pos: THREE.Vector3) {
+  constructor(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, pos: THREE.Vector3, yaw: number) {
     this.def = def;
     this.obj = new THREE.Group();
     this.obj.position.copy(pos);
+    this.obj.rotation.y = yaw;
     this.obj.userData.toolId = def.id;
     parent.add(this.obj);
 

@@ -16,17 +16,27 @@ export type { Tool } from "./Tool";
 
 export function makeTool(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, graph: PathGraph): Tool | undefined {
   const pos = resolvePosition(def, graph);
+  const yaw = resolveEdgeYaw(def, graph);
   switch (def.type) {
-    case "switch": return new SwitchTool(def, assets, parent, pos);
-    case "stoplight": return new StoplightTool(def, assets, parent, pos);
+    case "switch": return new SwitchTool(def, assets, parent, pos, graph);
+    case "stoplight": return new StoplightTool(def, assets, parent, pos, yaw);
     case "directionSign": return new DirectionSignTool(def, assets, parent, pos);
     case "portal": return new PortalTool(def, assets, parent, pos);
-    case "barrier": return new BarrierTool(def, assets, parent, pos);
-    case "speedZone": return new SpeedZoneTool(def, assets, parent, pos);
+    case "barrier": return new BarrierTool(def, assets, parent, pos, yaw);
+    case "speedZone": return new SpeedZoneTool(def, assets, parent, pos, yaw);
     case "magnet": return new MagnetTool(def, assets, parent, pos);
     case "hole": return new HoleTool(def, assets, parent, pos);
     default: return undefined;
   }
+}
+
+function resolveEdgeYaw(def: ToolDef, graph: PathGraph): number {
+  if (!def.edgeId) return 0;
+  const e = graph.edge(def.edgeId);
+  if (!e) return 0;
+  const dx = e.b.pos3.x - e.a.pos3.x;
+  const dz = e.b.pos3.z - e.a.pos3.z;
+  return Math.atan2(dx, dz);
 }
 
 function resolvePosition(def: ToolDef, graph: PathGraph): THREE.Vector3 {

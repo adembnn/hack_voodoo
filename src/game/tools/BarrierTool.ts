@@ -10,21 +10,23 @@ export class BarrierTool implements Tool {
   raised = false;
   private visual: THREE.Object3D;
 
-  constructor(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, pos: THREE.Vector3) {
+  constructor(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, pos: THREE.Vector3, yaw: number) {
     this.def = def;
     this.obj = new THREE.Group();
     this.obj.position.copy(pos);
+    this.obj.rotation.y = yaw + Math.PI / 2;
     this.obj.userData.toolId = def.id;
     parent.add(this.obj);
 
     this.visual = assets.get("tool_barrier");
+    this.visual.scale.setScalar(1.4);
     this.obj.add(this.visual);
     attachHitbox(this.obj, def.id);
   }
 
   toggle() {
     this.raised = !this.raised;
-    this.visual.rotation.z = this.raised ? -Math.PI / 2.2 : 0;
+    this.visual.rotation.x = this.raised ? -Math.PI / 2.2 : 0;
   }
 
   isBlocked(): boolean { return !this.raised; }
