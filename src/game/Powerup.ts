@@ -6,49 +6,42 @@ export interface PowerupDef {
   key: PowerupKey;
   label: string;
   duration: number;
-  apply: (buses: Bus[]) => void;
-  revert: (buses: Bus[]) => void;
 }
 
 export const POWERUPS: Record<PowerupKey, PowerupDef> = {
-  slowDown: {
-    key: "slowDown",
-    label: "SLOW",
-    duration: 4,
-    apply: (buses) => buses.forEach((b) => b.setSpeed(0.45)),
-    revert: (buses) => buses.forEach((b) => b.setSpeed(1)),
-  },
-  speedUp: {
-    key: "speedUp",
-    label: "FAST",
-    duration: 3,
-    apply: (buses) => buses.forEach((b) => b.setSpeed(1.7)),
-    revert: (buses) => buses.forEach((b) => b.setSpeed(1)),
-  },
-  peopleMover: {
-    key: "peopleMover",
-    label: "MOVE",
-    duration: 0.1,
-    apply: () => {},
-    revert: () => {},
-  },
+  slowDown: { key: "slowDown", label: "SLOW", duration: 4 },
+  speedUp:  { key: "speedUp",  label: "FAST", duration: 3 },
+  peopleMover: { key: "peopleMover", label: "SWAP", duration: 0 },
 };
 
 export interface ActivePowerup {
   def: PowerupDef;
   remaining: number;
+  apply: (buses: Bus[]) => void;
+  revert: (buses: Bus[]) => void;
 }
 
 export class PowerupBag {
-  counts: Record<PowerupKey, number> = { slowDown: 1, speedUp: 1, peopleMover: 1 };
+  counts: Record<PowerupKey, number> = { slowDown: 2, speedUp: 2, peopleMover: 2 };
   active: ActivePowerup[] = [];
 
+  has(key: PowerupKey): boolean { return (this.counts[key] ?? 0) > 0; }
+
+  consume(key: PowerupKey) {
+    if (this.counts[key] > 0) this.counts[key]--;
+  }
+
   trigger(key: PowerupKey, buses: Bus[]): boolean {
-    if ((this.counts[key] ?? 0) <= 0) return false;
-    this.counts[key]--;
+    if (!this.has(key)) return false;
+    if (key === "peopleMover") return false;
+    this.consume(key);
     const def = POWERUPS[key];
-    def.apply(buses);
-    this.active.push({ def, remaining: def.duration });
+    const apply = key === "slowDown"
+      ? (b: Bus[]) => b.forEach((x) => x.setSpeed(0.45))
+      : (b: Bus[]) => b.forEach((x) => x.setSpeed(1.7));
+    const revert = (b: Bus[]) => b.forEach((x) => x.setSpeed(1));
+    apply(buses);
+    this.active.push({ def, remaining: def.duration, apply, revert });
     return true;
   }
 
@@ -57,7 +50,7 @@ export class PowerupBag {
       const p = this.active[i];
       p.remaining -= dt;
       if (p.remaining <= 0) {
-        p.def.revert(buses);
+        p.revert(buses);
         this.active.splice(i, 1);
       }
     }

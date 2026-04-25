@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import type { AssetLoader } from "../../assets/AssetLoader";
-import type { Bus } from "../Bus";
-import type { Tool, ToolContext } from "./Tool";
+import type { Tool } from "./Tool";
 import type { ToolDef } from "../types";
 
 export class HoleTool implements Tool {
@@ -13,13 +12,6 @@ export class HoleTool implements Tool {
     this.obj = assets.get("tool_hole");
     this.obj.position.copy(pos);
     parent.add(this.obj);
-  }
-
-  onBusReachNode(bus: Bus, nodeId: string, ctx: ToolContext) {
-    if (nodeId === this.def.nodeId) {
-      bus.state = "crashed";
-      ctx.onCrash(bus);
-    }
   }
 
   destroy() { this.obj.parent?.remove(this.obj); }

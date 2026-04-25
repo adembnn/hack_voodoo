@@ -67,11 +67,8 @@ class GameStateClass {
     this.save();
   }
 
-  isLevelUnlocked(levelId: string, levelOrder: string[]): boolean {
-    const idx = levelOrder.indexOf(levelId);
-    if (idx <= 0) return true;
-    const prev = levelOrder[idx - 1];
-    return this.getLevel(prev).cleared;
+  isLevelUnlocked(_levelId: string, _levelOrder: string[]): boolean {
+    return true;
   }
 
   getSettings() { return this.data.settings; }

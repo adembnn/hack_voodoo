@@ -1,35 +1,39 @@
 import * as THREE from "three";
 import type { AssetLoader } from "../../assets/AssetLoader";
-import type { Bus } from "../Bus";
 import type { Tool } from "./Tool";
 import type { ToolDef } from "../types";
+import { attachHitbox } from "./Hitbox";
 
 export class DirectionSignTool implements Tool {
   def: ToolDef;
-  obj: THREE.Object3D;
-  preferredEdge?: string;
+  obj: THREE.Group;
+  options: string[];
+  index = 0;
+  private visual: THREE.Object3D;
 
   constructor(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, pos: THREE.Vector3) {
     this.def = def;
-    this.obj = assets.get("tool_direction");
+    this.obj = new THREE.Group();
     this.obj.position.copy(pos);
+    this.obj.userData.toolId = def.id;
     parent.add(this.obj);
-    const cfg = (def.config ?? {}) as { preferredEdge?: string };
-    this.preferredEdge = cfg.preferredEdge;
+
+    this.visual = assets.get("tool_direction");
+    this.obj.add(this.visual);
+    attachHitbox(this.obj, def.id);
+
+    const cfg = (def.config ?? {}) as { options?: string[] };
+    this.options = cfg.options ?? [];
   }
 
   toggle() {
-    const cfg = (this.def.config ?? {}) as { options?: string[] };
-    if (!cfg.options || cfg.options.length === 0) return;
-    const idx = cfg.options.indexOf(this.preferredEdge ?? "");
-    const next = (idx + 1) % cfg.options.length;
-    this.preferredEdge = cfg.options[next];
-    this.obj.rotation.y += Math.PI / 2;
+    if (this.options.length === 0) return;
+    this.index = (this.index + 1) % this.options.length;
+    this.visual.rotation.y += Math.PI / 2;
   }
 
-  onBusReachNode(bus: Bus, nodeId: string) {
-    if (nodeId !== this.def.nodeId) return;
-    if (this.preferredEdge) bus.preferredEdge = this.preferredEdge;
+  preferredEdge(): string | undefined {
+    return this.options[this.index];
   }
 
   destroy() { this.obj.parent?.remove(this.obj); }

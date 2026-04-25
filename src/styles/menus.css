@@ -267,6 +267,53 @@
   border-color: var(--accent);
 }
 
+.editor-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.editor-tabs button {
+  font-size: 11px;
+  padding: 8px 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--fg-1);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.editor-tabs button.active {
+  background: var(--accent-2);
+  color: white;
+  border-color: var(--accent-2);
+}
+
+.editor-body { display: flex; flex-direction: column; gap: 8px; }
+
+.editor-actions {
+  display: flex;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.color-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.color-row button {
+  height: 26px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.color-row button.active {
+  border-color: white;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.4);
+}
+
 .modal-backdrop {
   position: absolute;
   inset: 0;

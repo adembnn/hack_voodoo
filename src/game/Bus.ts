@@ -5,7 +5,7 @@ import type { ColorKey } from "./types";
 import { COLOR_HEX } from "./types";
 import type { PathGraph } from "./PathGraph";
 
-export type BusState = "running" | "atStop" | "delivered" | "crashed";
+export type BusState = "running" | "delivered" | "crashed";
 
 export interface BusOptions {
   id: string;
@@ -13,7 +13,7 @@ export interface BusOptions {
   edgeId: string;
   fromA: boolean;
   speed: number;
-  passengers: ColorKey[];
+  capacity: number;
 }
 
 export class Bus {
@@ -24,10 +24,10 @@ export class Bus {
   t = 0;
   speed: number;
   baseSpeed: number;
-  passengers: ColorKey[];
+  capacity: number;
+  passengers: ColorKey[] = [];
   state: BusState = "running";
   obj: THREE.Object3D;
-  delivered = 0;
   preferredEdge?: string;
 
   constructor(opts: BusOptions, assets: AssetLoader, parent: THREE.Object3D) {
@@ -37,13 +37,23 @@ export class Bus {
     this.fromA = opts.fromA;
     this.speed = opts.speed;
     this.baseSpeed = opts.speed;
-    this.passengers = [...opts.passengers];
+    this.capacity = opts.capacity;
     this.obj = assets.get("bus_basic");
     tintBodyColor(this.obj, COLOR_HEX[this.color]);
     parent.add(this.obj);
   }
 
   setSpeed(mult: number) { this.speed = this.baseSpeed * mult; }
+
+  isFull(): boolean { return this.passengers.length >= this.capacity; }
+
+  canPickup(c: ColorKey): boolean {
+    return c === this.color && !this.isFull();
+  }
+
+  pickup(c: ColorKey) {
+    this.passengers.push(c);
+  }
 
   update(dt: number, graph: PathGraph): { reachedNode?: string } {
     if (this.state !== "running") return {};
@@ -71,15 +81,6 @@ export class Bus {
     this.edgeId = edgeId;
     this.fromA = fromA;
     this.t = 0;
-  }
-
-  pickup(p: ColorKey) {
-    if (p === this.color) {
-      this.passengers.push(p);
-      this.delivered++;
-      return true;
-    }
-    return false;
   }
 
   destroy() {

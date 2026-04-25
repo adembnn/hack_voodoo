@@ -1,52 +1,44 @@
 import * as THREE from "three";
 import type { AssetLoader } from "../../assets/AssetLoader";
-import type { Bus } from "../Bus";
 import type { Tool } from "./Tool";
 import type { ToolDef } from "../types";
+import { attachHitbox } from "./Hitbox";
 
 export class StoplightTool implements Tool {
   def: ToolDef;
-  obj: THREE.Object3D;
+  obj: THREE.Group;
   isRed = true;
-  private buses = new Set<Bus>();
+  private visual: THREE.Object3D;
 
   constructor(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, pos: THREE.Vector3) {
     this.def = def;
-    this.obj = assets.get("tool_stoplight");
+    this.obj = new THREE.Group();
     this.obj.position.copy(pos);
+    this.obj.userData.toolId = def.id;
     parent.add(this.obj);
+
+    this.visual = assets.get("tool_stoplight");
+    this.obj.add(this.visual);
+    attachHitbox(this.obj, def.id);
     this.applyVisual();
   }
 
   toggle() {
     this.isRed = !this.isRed;
     this.applyVisual();
-    if (!this.isRed) {
-      for (const b of this.buses) b.setSpeed(1);
-    } else {
-      for (const b of this.buses) b.setSpeed(0);
-    }
   }
+
+  isBlocked(): boolean { return this.isRed; }
 
   private applyVisual() {
-    const lamp = this.obj.children.find((c) => (c as THREE.Mesh).material && ((c as THREE.Mesh).material as THREE.Material).name === "BodyColor") as THREE.Mesh | undefined;
-    if (lamp) {
-      const m = lamp.material as THREE.MeshStandardMaterial;
-      m.color.setHex(this.isRed ? 0xff3c47 : 0x74e07c);
-    }
-  }
-
-  onBusEnterEdge(bus: Bus) {
-    if (this.def.edgeId !== bus.edgeId) return;
-    if (this.isRed) {
-      bus.setSpeed(0);
-      this.buses.add(bus);
-    }
-  }
-
-  onBusReachNode(bus: Bus) {
-    this.buses.delete(bus);
-    bus.setSpeed(1);
+    this.visual.traverse((c) => {
+      if (c instanceof THREE.Mesh) {
+        const m = c.material as THREE.Material;
+        if (m && m.name === "BodyColor" && "color" in m) {
+          (m as THREE.MeshStandardMaterial).color.setHex(this.isRed ? 0xff3c47 : 0x74e07c);
+        }
+      }
+    });
   }
 
   destroy() { this.obj.parent?.remove(this.obj); }

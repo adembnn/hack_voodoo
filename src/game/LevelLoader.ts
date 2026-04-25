@@ -10,6 +10,13 @@ export class LevelLoader {
   async load(id: string): Promise<LevelDef> {
     const cached = this.cache.get(id);
     if (cached) return cached;
+    const session = sessionStorage.getItem(`pathflow.editor.${id}`);
+    if (session) {
+      const data = JSON.parse(session) as LevelDef;
+      validate(data);
+      this.cache.set(id, data);
+      return data;
+    }
     const res = await fetch(`./levels/${id}.json`);
     if (!res.ok) throw new Error(`Level not found: ${id}`);
     const data = (await res.json()) as LevelDef;

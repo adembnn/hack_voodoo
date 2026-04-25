@@ -1,50 +1,50 @@
 {
   "id": "level_002",
-  "name": "Crossroads",
+  "name": "Two Lanes",
   "difficulty": 2,
   "par": 2400,
   "timeLimit": 110,
   "nodes": [
-    { "id": "n1", "pos": { "x": -5, "y": -2 }, "kind": "spawn" },
-    { "id": "n2", "pos": { "x": -5, "y": 2 }, "kind": "spawn" },
-    { "id": "n3", "pos": { "x": 0, "y": 0 }, "kind": "junction" },
-    { "id": "n4", "pos": { "x": 5, "y": -2 }, "kind": "stop" },
-    { "id": "n5", "pos": { "x": 5, "y": 2 }, "kind": "stop" }
+    { "id": "spawnA", "pos": { "x": -6, "y": -2.5 }, "kind": "spawn" },
+    { "id": "spawnB", "pos": { "x": -6, "y": 2.5 }, "kind": "spawn" },
+    { "id": "jL", "pos": { "x": -2, "y": 0 }, "kind": "junction" },
+    { "id": "stRed", "pos": { "x": 0, "y": -3 }, "kind": "station" },
+    { "id": "stBlue", "pos": { "x": 0, "y": 3 }, "kind": "station" },
+    { "id": "stYel", "pos": { "x": 2, "y": 0 }, "kind": "station" },
+    { "id": "jR", "pos": { "x": 5, "y": 0 }, "kind": "junction" },
+    { "id": "exitA", "pos": { "x": 7, "y": -2.5 }, "kind": "exit" },
+    { "id": "exitB", "pos": { "x": 7, "y": 2.5 }, "kind": "exit" }
   ],
   "edges": [
-    { "id": "e1", "a": "n1", "b": "n3" },
-    { "id": "e2", "a": "n2", "b": "n3" },
-    { "id": "e3", "a": "n3", "b": "n4" },
-    { "id": "e4", "a": "n3", "b": "n5" }
-  ],
-  "stops": [
-    { "nodeId": "n4", "passengers": ["red", "red", "red", "yellow"] },
-    { "nodeId": "n5", "passengers": ["blue", "blue", "yellow"] }
+    { "id": "e_inA", "a": "spawnA", "b": "jL" },
+    { "id": "e_inB", "a": "spawnB", "b": "jL" },
+    { "id": "e_red1", "a": "jL", "b": "stRed" },
+    { "id": "e_red2", "a": "stRed", "b": "stYel" },
+    { "id": "e_blue1", "a": "jL", "b": "stBlue" },
+    { "id": "e_blue2", "a": "stBlue", "b": "stYel" },
+    { "id": "e_yel", "a": "stYel", "b": "jR" },
+    { "id": "e_outA", "a": "jR", "b": "exitA" },
+    { "id": "e_outB", "a": "jR", "b": "exitB" }
   ],
   "spawns": [
-    { "edgeId": "e1", "at": 2, "busColor": "red" },
-    { "edgeId": "e2", "at": 5, "busColor": "blue" },
-    { "edgeId": "e1", "at": 14, "busColor": "yellow" },
-    { "edgeId": "e2", "at": 22, "busColor": "red" },
-    { "edgeId": "e1", "at": 30, "busColor": "blue" },
-    { "edgeId": "e2", "at": 40, "busColor": "yellow" },
-    { "edgeId": "e1", "at": 52, "busColor": "red" },
-    { "edgeId": "e2", "at": 64, "busColor": "blue" }
+    { "nodeId": "spawnA", "startEdge": "e_inA", "busColor": "red", "at": 1, "interval": 8 },
+    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "blue", "at": 3, "interval": 8 },
+    { "nodeId": "spawnA", "startEdge": "e_inA", "busColor": "yellow", "at": 12, "interval": 14 }
+  ],
+  "stations": [
+    { "nodeId": "stRed", "emitEdge": "e_red1", "color": "red", "emitInterval": 4, "maxPickups": 3 },
+    { "nodeId": "stBlue", "emitEdge": "e_blue1", "color": "blue", "emitInterval": 4, "maxPickups": 3 },
+    { "nodeId": "stYel", "emitEdge": "e_yel", "color": "yellow", "emitInterval": 5, "maxPickups": 3 }
+  ],
+  "exits": [
+    { "nodeId": "exitA" },
+    { "nodeId": "exitB" }
   ],
   "tools": [
-    {
-      "id": "sw1",
-      "type": "switch",
-      "nodeId": "n3",
-      "config": { "options": ["e3", "e4"] }
-    },
-    {
-      "id": "sl1",
-      "type": "stoplight",
-      "edgeId": "e2"
-    }
+    { "id": "sw_jL", "type": "switch", "nodeId": "jL", "config": { "options": ["e_red1", "e_blue1"] } },
+    { "id": "sw_jR", "type": "switch", "nodeId": "jR", "config": { "options": ["e_outA", "e_outB"] } }
   ],
   "objectives": [
-    { "type": "delivery", "target": 7 }
+    { "type": "delivery", "target": 12 }
   ]
 }

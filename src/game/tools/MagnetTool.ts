@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import type { AssetLoader } from "../../assets/AssetLoader";
-import type { Bus } from "../Bus";
-import type { Tool, ToolContext } from "./Tool";
+import type { Tool } from "./Tool";
 import type { ToolDef } from "../types";
 
 export class MagnetTool implements Tool {
@@ -17,7 +16,7 @@ export class MagnetTool implements Tool {
     this.radius = ((def.config ?? {}) as { radius?: number }).radius ?? 1.2;
   }
 
-  update(dt: number, _ctx: ToolContext) {
+  update(dt: number) {
     this.obj.rotation.y += dt * 0.8;
   }
 

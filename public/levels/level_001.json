@@ -1,41 +1,41 @@
 {
   "id": "level_001",
-  "name": "First Stop",
+  "name": "Loop Detour",
   "difficulty": 1,
   "par": 1500,
   "timeLimit": 90,
   "nodes": [
-    { "id": "n1", "pos": { "x": -4, "y": 0 }, "kind": "spawn" },
-    { "id": "n2", "pos": { "x": 0, "y": 0 }, "kind": "junction" },
-    { "id": "n3", "pos": { "x": 4, "y": 0 }, "kind": "stop" },
-    { "id": "n4", "pos": { "x": 0, "y": 3 }, "kind": "stop" }
+    { "id": "spawn", "pos": { "x": -6, "y": 0 }, "kind": "spawn" },
+    { "id": "j1", "pos": { "x": -3, "y": 0 }, "kind": "junction" },
+    { "id": "loopTop", "pos": { "x": 0, "y": -2.5 }, "kind": "station" },
+    { "id": "loopBot", "pos": { "x": 0, "y": 2.5 }, "kind": "station" },
+    { "id": "j2", "pos": { "x": 3, "y": 0 }, "kind": "junction" },
+    { "id": "exit", "pos": { "x": 6, "y": 0 }, "kind": "exit" }
   ],
   "edges": [
-    { "id": "e1", "a": "n1", "b": "n2" },
-    { "id": "e2", "a": "n2", "b": "n3" },
-    { "id": "e3", "a": "n2", "b": "n4" }
-  ],
-  "stops": [
-    { "nodeId": "n3", "passengers": ["red", "red", "red"] },
-    { "nodeId": "n4", "passengers": ["blue", "blue"] }
+    { "id": "e_in", "a": "spawn", "b": "j1" },
+    { "id": "e_top1", "a": "j1", "b": "loopTop" },
+    { "id": "e_top2", "a": "loopTop", "b": "j2" },
+    { "id": "e_bot1", "a": "j1", "b": "loopBot" },
+    { "id": "e_bot2", "a": "loopBot", "b": "j2" },
+    { "id": "e_out", "a": "j2", "b": "exit" }
   ],
   "spawns": [
-    { "edgeId": "e1", "at": 2, "busColor": "red", "passengers": [] },
-    { "edgeId": "e1", "at": 12, "busColor": "blue", "passengers": [] },
-    { "edgeId": "e1", "at": 22, "busColor": "red", "passengers": [] },
-    { "edgeId": "e1", "at": 34, "busColor": "blue", "passengers": [] },
-    { "edgeId": "e1", "at": 46, "busColor": "red", "passengers": [] }
+    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "red", "at": 1, "interval": 7 },
+    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "blue", "at": 4, "interval": 9 }
+  ],
+  "stations": [
+    { "nodeId": "loopTop", "emitEdge": "e_top1", "color": "red", "emitInterval": 4, "maxPickups": 3 },
+    { "nodeId": "loopBot", "emitEdge": "e_bot1", "color": "blue", "emitInterval": 4, "maxPickups": 3 }
+  ],
+  "exits": [
+    { "nodeId": "exit" }
   ],
   "tools": [
-    {
-      "id": "sw1",
-      "type": "switch",
-      "nodeId": "n2",
-      "config": { "options": ["e2", "e3"] }
-    }
+    { "id": "sw_in", "type": "switch", "nodeId": "j1", "config": { "options": ["e_top1", "e_bot1"] } }
   ],
   "objectives": [
-    { "type": "delivery", "target": 5 }
+    { "type": "delivery", "target": 8 }
   ],
-  "hints": ["Tap the switch to send red buses to red stops, blue to blue."]
+  "hints": ["Tap the switch at the first junction to send each bus through its color's station."]
 }

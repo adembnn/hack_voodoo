@@ -12,7 +12,7 @@ import { MagnetTool } from "./MagnetTool";
 import { HoleTool } from "./HoleTool";
 import type { Tool } from "./Tool";
 
-export type { Tool, ToolContext } from "./Tool";
+export type { Tool } from "./Tool";
 
 export function makeTool(def: ToolDef, assets: AssetLoader, parent: THREE.Object3D, graph: PathGraph): Tool | undefined {
   const pos = resolvePosition(def, graph);

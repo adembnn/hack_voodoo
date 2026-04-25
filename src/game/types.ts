@@ -1,33 +1,42 @@
 export type ColorKey = "red" | "blue" | "yellow" | "green" | "purple" | "orange";
 
+export type NodeKind = "junction" | "spawn" | "station" | "exit";
+
 export interface Vec2 { x: number; y: number; }
 
 export interface NodeDef {
   id: string;
   pos: Vec2;
-  kind?: "junction" | "stop" | "spawn" | "exit";
+  kind: NodeKind;
 }
 
 export interface EdgeDef {
   id: string;
   a: string;
   b: string;
-  oneWay?: boolean;
 }
 
 export interface SpawnDef {
-  edgeId: string;
-  at: number;
+  nodeId: string;
+  startEdge: string;
   busColor: ColorKey;
-  passengers?: ColorKey[];
-  patience?: number;
+  at: number;
+  interval?: number;
+  capacity?: number;
   speed?: number;
 }
 
-export interface StopDef {
+export interface StationDef {
   nodeId: string;
-  passengers: ColorKey[];
-  capacity?: number;
+  emitEdge: string;
+  color: ColorKey;
+  emitInterval: number;
+  emitOffset?: number;
+  maxPickups?: number;
+}
+
+export interface ExitDef {
+  nodeId: string;
 }
 
 export interface ToolDef {
@@ -55,8 +64,9 @@ export interface LevelDef {
   timeLimit: number;
   nodes: NodeDef[];
   edges: EdgeDef[];
-  stops: StopDef[];
   spawns: SpawnDef[];
+  stations: StationDef[];
+  exits: ExitDef[];
   tools: ToolDef[];
   objectives: ObjectiveDef[];
   hints?: string[];
@@ -79,3 +89,5 @@ export const COLOR_HEX_CSS: Record<ColorKey, string> = {
   purple: "#b586ff",
   orange: "#ffa14a",
 };
+
+export const ALL_COLORS: ColorKey[] = ["red", "blue", "yellow", "green", "purple", "orange"];

@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import type { AssetLoader } from "../../assets/AssetLoader";
-import type { Bus } from "../Bus";
-import type { Tool, ToolContext } from "./Tool";
+import type { Tool } from "./Tool";
 import type { ToolDef } from "../types";
 
 export class PortalTool implements Tool {
@@ -19,19 +18,6 @@ export class PortalTool implements Tool {
 
   update(dt: number) {
     this.obj.rotation.y += dt * 1.6;
-  }
-
-  onBusReachNode(bus: Bus, nodeId: string, ctx: ToolContext) {
-    if (nodeId !== this.def.nodeId || !this.pairId) return;
-    const partner = ctx.parent.userData.tools?.get(this.pairId) as PortalTool | undefined;
-    if (!partner || !partner.def.nodeId) return;
-    const target = ctx.graph.node(partner.def.nodeId);
-    if (!target) return;
-    const out = target.edges.find((e) => e !== bus.edgeId) ?? target.edges[0];
-    if (!out) return;
-    const e = ctx.graph.edge(out);
-    if (!e) return;
-    bus.enterEdge(out, e.a.def.id === target.def.id);
   }
 
   destroy() { this.obj.parent?.remove(this.obj); }
