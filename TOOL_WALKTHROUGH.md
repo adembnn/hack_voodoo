@@ -1,33 +1,35 @@
 # PathFlow — Tool Walkthrough
 
-> Step-by-step button-clicks for every tool in the asset pipeline. Pair with `ASSET_GENERATION_SPEC.md` (which has the per-asset prompts). This doc teaches the **process**; the spec gives the **content**.
+> Step-by-step button-clicks for every tool in the asset pipeline. Pair with `ASSET_GENERATION_SPEC.md` (which has the per-asset prompts). This doc teaches the **process**; the spec gives the **content**. **All-Scenario pipeline**, with an optional Blender cleanup pass.
 
 ## Pipeline overview
 
 ```
-  Scenario              Meshy                 Blender              Repo
-   ┌────┐    concept    ┌────┐    raw .glb   ┌────┐  clean .glb   ┌────┐
-   │ AI │  ──────────►  │ AI │  ───────────► │ DCC│  ───────────► │git │
-   │art │      PNG      │3D  │     GLB       │tool│      GLB      │    │
-   └────┘               └────┘                └────┘                └────┘
-   ~30s/img             ~5–10 min/asset       ~5 min/asset         drop in
+              Scenario                              Blender              Repo
+   ┌────────────────────────────────┐    raw .glb   ┌────┐  clean .glb   ┌────┐
+   │  Image gen ─► Image-to-3D OR   │  ───────────► │ DCC│  ───────────► │git │
+   │              Text-to-3D        │     GLB       │tool│      GLB      │    │
+   └────────────────────────────────┘                └────┘                └────┘
+   ~30s img + ~3–10 min 3D gen                       ~5 min/asset         drop in
 ```
 
-Per asset, total time: **~10–15 min for hero models** (Tier A), **~5 min for simple props** (Tier B), **~2 min for textures/icons** (Tier C, no Meshy/Blender steps).
+All 3D generation lives inside Scenario (Rodin Gen-2 / Hunyuan 3D / Tripo / etc.). One account, one credit pool.
+
+Per asset, total time: **~10–15 min hero models** (Tier A, image-to-3D), **~5–7 min simple props** (Tier B, text-to-3D), **~2 min textures/icons** (Tier C, no Blender step).
 
 ---
 
-## Part 1 — Scenario (concept art + textures + UI + skyboxes)
+## Part 1 — Scenario, the 2D side (concept art + textures + UI + skyboxes)
 
 ### 1.1 First-time account setup (5 min, once)
 
 1. Open **scenario.com** in a browser. Sign up with email or Google.
 2. Verify your email if prompted.
-3. You should land on the workspace dashboard. Free tier gives a starter credit pool — enough to train one style model and generate ~20 images. If you run out, the team can share a paid seat.
+3. You should land on the workspace dashboard. Free tier gives a starter credit pool. Hackathon prize includes Scenario art credits — claim them in your dashboard if not already credited.
 
 ### 1.2 Train the project's style model — `pathflow_style` (one-time, ~30 min wall clock, ~5 min hands-on)
 
-**Why:** without a style model, every prompt produces a different look. With it, every asset shares a coherent Voodoo-cartoon style.
+**Why:** without a style model, every prompt produces a different look. With it, every asset shares a coherent Voodoo-cartoon style — and the same style flows into 3D generation.
 
 1. In the left sidebar, click **"Models"** → **"Train new model"** (or "Create model").
 2. Pick model type: **"Style"** (not "Character" or "Object").
@@ -39,35 +41,35 @@ Per asset, total time: **~10–15 min for hero models** (Tier A), **~5 min for s
 4. Name it **`pathflow_style`** exactly (the prompts later assume this name).
 5. Add a description in the field provided:
    > Voodoo-style hyper-casual 3D look. Saturated colors, flat-shaded cartoon, low-poly, soft rounded silhouettes, slight squash. Cute friendly characters with simple eyes only. Top-down 3/4 camera, clean cel-shaded look, soft blob shadows.
-6. Click **"Train"**. Training takes ~15–30 min. **Submit it FIRST**, then do everything else in parallel — by the time you need to generate concept art, the model will be ready.
+6. Click **"Train"**. Training takes ~15–30 min. **Submit it FIRST**, then do everything else in parallel.
 
 You'll get an in-app notification when training finishes.
 
-### 1.3 Generate a concept image (the daily flow, ~1–2 min per image)
+### 1.3 Generate a concept image — bus example (the daily flow, ~1–2 min per image)
 
-We'll use the **bus** as a worked example. Same flow for every other asset listed in `ASSET_GENERATION_SPEC.md` §3.
+We'll use the **bus** as a worked example. Same flow for every Tier A asset that needs a concept frame before going through Image-to-3D.
 
 1. Sidebar → **"Generate"** (or "Image generation").
 2. **Model dropdown** at the top → select **`pathflow_style`**.
-3. **Prompt box** → paste verbatim from the spec:
+3. **Prompt box** → paste verbatim from `ASSET_GENERATION_SPEC.md` §3.1:
    > "A cute cartoon bus, soft rounded edges, single tone solid pastel red body color, large windshield, friendly headlights, no logos no text, isolated on white background, 3/4 front view, top-down camera angle slightly elevated, low-poly stylized 3D, Voodoo hyper-casual style, flat-shaded cartoon."
-4. **Settings panel** (right side, varies by Scenario version):
+4. **Settings panel** (right side):
    - Aspect ratio: **1:1**
-   - Resolution: **1024 × 1024** (max free tier allows)
-   - Number of images: **4** (so you get variations to pick from)
+   - Resolution: **1024 × 1024**
+   - Number of images: **4** (variations to pick from)
    - Quality / steps: **High**
    - Seed: **leave random** the first time
 5. Click **"Generate"**. ~30 seconds.
-6. Four variations appear. Click each to preview at full size. Pick the one with:
+6. Four variations appear. Pick the one with:
    - Cleanest silhouette (no blurry/extra parts)
    - Solid single-tone body (will be re-tinted in code)
    - Background fully white/transparent — no shadows on the ground
-7. With the chosen image selected, click **"Download"** → **PNG**. Save as `bus_concept.png` somewhere temporary (e.g. `~/Downloads/pathflow/`).
+7. Click **"Download"** → **PNG**. Save as `bus_concept.png` somewhere temporary (e.g. `~/Downloads/pathflow/`).
 
 **If none of the four are good:**
 - Click **"Regenerate"** for 4 more.
 - OR click **"Edit prompt"**, tighten the wording, regenerate.
-- OR drop a "negative prompt" if Scenario UI offers one: `text, logos, complex details, photorealism`.
+- OR drop a "negative prompt": `text, logos, complex details, photorealism`.
 
 ### 1.4 Generate a tileable texture (Tier C)
 
@@ -81,15 +83,10 @@ After download, paste into a 2× grid in any image editor (Photoshop, GIMP, Phot
 
 ### 1.5 Generate a skybox
 
-Skyboxes use a **separate Scenario tool**, not the main generator.
-
-1. Sidebar → **"Skybox"** (sometimes labeled "Environment" or under "Tools").
+1. Sidebar → **"Skybox"** tool (sometimes labeled "Environment" or under "Tools"). If Scenario doesn't expose a separate skybox tool, use regular image generation with **aspect ratio 2:1** and resolution **2048 × 1024** for an equirectangular output.
 2. Paste prompt from `ASSET_GENERATION_SPEC.md` §3.23–3.25.
-3. **Output type** options:
-   - **Equirectangular** (single PNG, what Three.js prefers): pick this.
-   - Cubemap (6 PNGs): only if equirect isn't offered.
-4. Generate (~1 min).
-5. Download → save to `public/assets/skyboxes/sky_<theme>.png`.
+3. Generate (~1 min).
+4. Download → save to `public/assets/skyboxes/sky_<theme>.png`.
 
 ### 1.6 Generate UI icons / particles / logo (Tier C)
 
@@ -99,62 +96,68 @@ Same as 1.3, with:
 - **Resolution:** 256 × 256 for icons, 64 × 64 for particles, 1024 × 512 for the logo.
 - Use prompts from `ASSET_GENERATION_SPEC.md` §3.26–3.30.
 
-If Scenario can't generate transparent BG cleanly, post-process via **remove.bg** (free up to 50/month) or in your image editor (magic wand the white BG → delete → save as PNG).
+If transparent BG comes out dirty, post-process via **remove.bg** (free up to 50/month) or magic-wand the white in any image editor.
 
 ---
 
-## Part 2 — Meshy (image-to-3D for hero models)
+## Part 2 — Scenario, the 3D side (every `.glb` asset)
 
-### 2.1 First-time setup (3 min, once)
+Scenario integrates 20+ 3D backbones — Rodin Gen-2, Hunyuan 3D 3.1 PRO, Tripo 3.1, Sparc3D 2.0, Trellis 2, Meshy, and more. You don't pick "where to go" — you pick which **model** to use inside Scenario's 3D generator.
 
-1. Open **meshy.ai**. Sign up.
-2. Free tier gives ~200 credits = ~10 image-to-3D refines (each "Refine" costs ~30 credits, "Preview" costs ~10).
-3. **Pro plan** is $20/mo if you need more credits — split among teammates if needed.
+### 2.1 Image-to-3D (Tier A) — bus worked example
 
-### 2.2 Image-to-3D with refinement — the bus (worked example)
+**Use this when** you have a concept image from Part 1 and want a high-quality model.
 
-1. Dashboard → click **"Image to 3D"** (sometimes labeled "Image-to-3D" with a hyphen).
-2. **Upload** the concept image you saved from Scenario (`bus_concept.png`). Drag it into the upload zone.
-3. **Settings panel:**
-   - **Art style:** "Cartoon" or "Stylized" (NOT realistic).
-   - **Symmetry:** Auto. (Useful if your concept is roughly bilaterally symmetric — the bus is, so leave it.)
-   - **Polycount target:** "Low" or set max 500 tris if Meshy lets you.
-   - **Texture quality:** Medium. (We'll override texture in code anyway.)
-   - **Topology:** "Quad" if offered, else default.
-4. Click **"Generate Preview"**. Costs ~10 credits.
-5. Wait **1–2 min**. Preview renders inline.
-6. **Inspect the preview:**
-   - Rotate it (drag with mouse) to check all sides.
-   - Check from below — Meshy sometimes makes a hollow shell. If the bottom is open/missing, **regenerate** (cost: another 10 credits) with a different seed.
-   - Check the silhouette matches the concept.
-7. If the preview looks good, click **"Refine to High Quality"** (or "Refine"). Costs ~30 credits.
-8. Wait **5–10 min**. You'll get an in-app notification.
-9. When refinement completes, click **"Download"**.
-10. Format dropdown → choose **"GLB"** (binary glTF, single file with embedded textures).
-11. Save as `bus_raw.glb` in `~/Downloads/pathflow/`.
+1. Sidebar → **"3D"** (or "Generate 3D" — the section name varies by Scenario release).
+2. Pick the entry point: **"Image to 3D"**.
+3. **Model selector** at the top → choose **Rodin Gen-2** for hero assets. Pick **"Detail" mode** for highest quality. (For mid-tier props use Hunyuan 3D 3.1 PRO; for fast bulk gen use Tripo 3.1 or Rodin "Sketch".)
+4. **Upload** the concept image you saved from §1.3 (`bus_concept.png`). Drag it into the upload zone.
+5. **Settings panel:**
+   - **Multi-view:** if Scenario asks for additional angles, you can either upload more concept images (front + side + back) or skip for single-view generation. Single is fine for the bus.
+   - **Face count / polycount:** set to **Low** or specify a target like **500–800 tris** if Scenario allows. We'll Decimate further in Blender if needed.
+   - **Texture resolution:** **Medium (1024)**. We're not relying on baked textures since most parts are runtime-tinted.
+   - **T/A pose** (Rodin only): leave off for non-character props; on for the passenger if you want easier rigging later (we don't rig — but it doesn't hurt).
+   - **Symmetry:** Auto.
+   - **Topology:** Quad if offered.
+6. **Optional refine prompt** (some models accept a text hint): paste the refine prompt from §3.1: `"low poly, clean topology, single body color, no text, no decals."`
+7. Click **"Generate"**. Cost varies by model (Rodin Detail is most expensive). Typical wait: **3–10 min**.
+8. **Inspect the result in the inline 3D viewer.** Drag to rotate. Check:
+   - Silhouette matches the concept.
+   - No missing/hollow bottom (rotate underneath).
+   - Topology looks reasonable (you can toggle wireframe in some Scenario models).
+9. **If unsatisfied:** Scenario lets you **compare across models** without re-uploading — try the same concept in Hunyuan or Tripo. Use the variant you like.
+10. **Refine** (if available — some models have a Refine step that adds detail at extra credit cost).
+11. **Download** → Format dropdown → **GLB** (binary glTF, embedded textures).
+12. Save as `bus_raw.glb` in `~/Downloads/pathflow/`.
 
-### 2.3 Text-to-3D for simple props (Tier B)
+### 2.2 Text-to-3D (Tier B) — tree worked example
 
-Skip Scenario entirely — go straight to Meshy.
+**Use this when** the asset is simple enough to skip the concept-image step (props like trees, cones, benches).
 
-1. Dashboard → **"Text to 3D"**.
-2. **Prompt box** → paste from the spec, e.g. for the tree:
+1. Sidebar → **"3D"** → **"Text to 3D"**.
+2. **Model selector** → **Tripo 3.1** or **Rodin Gen-2 (Sketch / Smooth mode)** — both are fast and cheap.
+3. **Prompt box** → paste from `ASSET_GENERATION_SPEC.md` §3.13:
    > "low poly cartoon tree, single fluffy spherical green canopy on a short brown trunk, no leaves visible, hyper-casual cute Voodoo style, isolated"
-3. **Art style:** Cartoon / Stylized.
-4. **Negative prompt** (if Meshy offers one): `realism, photorealistic, complex details`
-5. Generate Preview → review → Refine → Download GLB. Same flow as 2.2.
+4. **Negative prompt** (if exposed): `realism, photorealistic, complex details`
+5. **Settings:**
+   - Polycount: **Low**
+   - Texture resolution: **Medium**
+   - Style preset: **"Cartoon"** or **"Stylized"**
+6. Click **"Generate"**. Wait ~3–5 min.
+7. Inspect → if good, **Download GLB**. If bad, switch model and regenerate.
+8. Save as `prop_tree_a_raw.glb`.
 
-Time: **3–5 min/asset** since you skip the Scenario step.
-
-### 2.4 Common Meshy issues
+### 2.3 Common Scenario 3D issues
 
 | Problem | Fix |
 |---|---|
-| Preview looks like a flat sticker, not 3D | Concept image too 2D. Re-generate concept with stronger 3D-view language: "low-poly 3D model, 3/4 perspective, dimensional." |
-| Holes / missing bottom | Regenerate with a different seed. Or use Blender's **Mesh → Fill Holes** in Edit Mode. |
-| Too many polygons (>1000) | Use Blender **Decimate modifier** (Ratio 0.3) before exporting. |
+| Result looks like a flat sticker, not 3D | Concept image too 2D. Re-generate concept with stronger 3D-view language: "low-poly 3D model, 3/4 perspective, dimensional." |
+| Holes / missing bottom | Try a different model (Rodin Detail vs Hunyuan vs Tripo). Or fix in Blender: **Mesh → Fill Holes** in Edit Mode. |
+| Too many polygons (>1000) | Lower the face count in settings. Or use Blender **Decimate modifier** (Ratio 0.3) before re-exporting. |
 | Colors are baked into texture | Acceptable for non-tinted assets. For bus/passenger where we tint at runtime, **strip the texture** in Blender (Material → remove the image texture node, leave only the base color). |
-| Multiple parts merged into one mesh | If you need separate material slots (stoplight bulbs!), separate manually in Blender (Edit Mode → select faces → P → Selection). |
+| Multiple parts merged into one mesh | If you need separate material slots (stoplight bulbs!), separate manually in Blender (Edit Mode → select faces → P → Selection → assign new material). |
+| Generation is slow / queue is long | Pick a faster model (Tripo 3.1, Rodin Sketch). Save Detail-mode for hero assets. |
+| Out of credits | Switch to a cheaper model. Or skip the asset and use procedural primitive in code. |
 
 ---
 
@@ -164,7 +167,7 @@ Time: **3–5 min/asset** since you skip the Scenario step.
 
 1. Download from **blender.org** (Blender 4.x or later). Free.
 2. Install with defaults. Open it.
-3. **First-time tip:** in **Edit → Preferences → Keymap**, switch to "Industry Compatible" if you've used Maya/Max — feels more like other DCCs. Otherwise leave default Blender keymap.
+3. **First-time tip:** in **Edit → Preferences → Keymap**, switch to "Industry Compatible" if you've used Maya/Max — feels more like other DCCs. Otherwise leave default.
 
 ### 3.2 Worked example: cleaning `bus_raw.glb` → `bus.glb`
 
@@ -180,7 +183,7 @@ Time: **3–5 min/asset** since you skip the Scenario step.
    - Note where the bus is in world space. We want its **bottom** at world Y=0.
    - Object Mode (`Tab` to toggle) → select the bus (click it).
    - `Object → Set Origin → Origin to 3D Cursor`.
-   - Now move the 3D cursor to where the base should be: `Shift+S → Cursor to World Origin`.
+   - Move the 3D cursor to where the base should be: `Shift+S → Cursor to World Origin`.
    - With bus selected: press `G Z` then `0` then Enter — moves the bus so its origin sits at world (0,0,0). If the bus floats above ground or is buried, drag it `G Z` until the wheels touch the ground plane.
    - Re-set origin if needed: `Object → Set Origin → Origin to 3D Cursor`.
 
@@ -199,7 +202,7 @@ Time: **3–5 min/asset** since you skip the Scenario step.
    - Properties (right panel) → **Sphere icon** (Material).
    - You'll see one or more material slots listed at the top.
    - For the bus, there should be one (or merge into one). Double-click the material name → rename to **`BodyColor`** exactly. Case matters.
-   - (For multi-material assets like the stoplight, name each slot per the spec: `RedBulb`, `YellowBulb`, etc.)
+   - (For multi-material assets like the stoplight, name each slot per the spec: `RedBulb`, `YellowBulb`, etc. If Scenario merged them, separate in Edit Mode: select faces → `P → Selection`.)
 
 8. **Strip baked texture if present** (only for tintable parts):
    - In the Material tab, scroll down to the "Surface" or "Base Color" field.
@@ -246,9 +249,9 @@ For each asset in ASSET_GENERATION_SPEC.md §3:
 
   1. Find the asset's tier (A / B / C).
 
-  2. Tier A (hero): Scenario concept image  →  Meshy refine  →  Blender clean  →  drop in repo
-     Tier B (prop): Meshy text-to-3D       →  Blender clean  →  drop in repo
-     Tier C (2D):   Scenario only          →  drop in repo
+  2. Tier A (hero): Scenario concept image  →  Scenario Image-to-3D (Rodin Detail)  →  Blender clean  →  drop in repo
+     Tier B (prop): Scenario Text-to-3D (Tripo / Rodin Sketch)                       →  Blender clean  →  drop in repo
+     Tier C (2D):   Scenario image gen / skybox tool                                 →  drop in repo
 
   3. Validate: gltf-viewer for models, manual eyeball for textures.
 
@@ -258,9 +261,9 @@ For each asset in ASSET_GENERATION_SPEC.md §3:
 ### Suggested generation order (parallelizable across teammates)
 
 While the Scenario style model trains (30 min):
-- Set up Meshy account
 - Install Blender
 - Read this whole doc
+- Skim `ASSET_GENERATION_SPEC.md` §3 to understand the full asset list
 
 Once trained, Hour 1:
 - Bus (Tier A)
@@ -286,7 +289,7 @@ Hour 4:
 
 Cross items off as you ship them. Each is on `main` once the file exists at the right path.
 
-### Hero models (Tier A — Scenario + Meshy + Blender)
+### Hero models (Tier A — Scenario Image-to-3D + Blender)
 - [ ] `models/bus.glb`
 - [ ] `models/passenger.glb`
 - [ ] `models/tool_switch.glb`
@@ -297,7 +300,7 @@ Cross items off as you ship them. Each is on `main` once the file exists at the 
 - [ ] `models/prop_metro.glb`
 - [ ] `models/prop_eiffel.glb`
 
-### Prop models (Tier B — Meshy text-to-3D + Blender)
+### Prop models (Tier B — Scenario Text-to-3D + Blender)
 - [ ] `models/tool_speedzone.glb`
 - [ ] `models/tool_magnet.glb`
 - [ ] `models/tool_hole.glb`
@@ -310,7 +313,7 @@ Cross items off as you ship them. Each is on `main` once the file exists at the 
 - [ ] `models/prop_cone.glb`
 - [ ] `models/prop_bin.glb`
 
-### 2D (Tier C — Scenario only)
+### 2D (Tier C — Scenario image gen only)
 - [ ] `textures/floor_city.png`
 - [ ] `textures/floor_forest.png`
 - [ ] `textures/floor_paris.png`
@@ -333,4 +336,4 @@ When this list is fully checked, the artist's job is done.
 - **Spec for content (prompts, paths, tri budgets):** `ASSET_GENERATION_SPEC.md`.
 - **This doc for process (tool clicks):** `TOOL_WALKTHROUGH.md`.
 - **Validate every model:** gltf-viewer.donmccurdy.com.
-- **Blocked on a single asset:** ship a primitive/placeholder, post in team chat, move on. Don't burn an hour on one tree.
+- **One asset stuck?** Try a different Scenario 3D model (Rodin → Hunyuan → Tripo). Still stuck after 2 tries? Ship a primitive/placeholder, post in team chat, move on. Don't burn an hour on one tree.
