@@ -35,7 +35,8 @@ export class AssetLoader {
     const total = MODEL_KEYS.length;
     for (const key of MODEL_KEYS) {
       try {
-        const gltf = await this.tryLoad(`./models/${key}.glb`);
+        const path = key === "tool_barrier" ? `./models/barreer.glb` : `./models/${key}.glb`;
+        const gltf = await this.tryLoad(path);
         this.models.set(key, gltf.scene);
       } catch {
         // No-op: fallback primitives are generated lazily on first use.
@@ -256,8 +257,11 @@ export function tintBodyColor(obj: THREE.Object3D, hex: number) {
     if (child instanceof THREE.Mesh) {
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       for (const m of mats) {
-        if (m && (m as THREE.Material).name === "BodyColor" && "color" in m) {
-          (m as THREE.MeshStandardMaterial).color.setHex(hex);
+        if (m.name === "Body") {
+          const mat = m as THREE.MeshStandardMaterial;
+          mat.map = null;
+          mat.color.setHex(hex);
+          mat.needsUpdate = true;
         }
       }
     }

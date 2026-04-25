@@ -39,6 +39,7 @@ export class Bus {
     this.baseSpeed = opts.speed;
     this.capacity = opts.capacity;
     this.obj = assets.get("bus_basic");
+    this.obj.scale.setScalar(0.1);
     tintBodyColor(this.obj, COLOR_HEX[this.color]);
     parent.add(this.obj);
   }
@@ -68,11 +69,11 @@ export class Bus {
     }
     const pos = graph.pointOnEdge(this.edgeId, this.t, this.fromA);
     this.obj.position.copy(pos);
-    this.obj.position.y = 0.1;
+    this.obj.position.y = 0.45;
     const dir = graph.edgeDirection(this.edgeId, this.fromA);
     if (dir.lengthSq() > 0) {
       const yaw = Math.atan2(dir.x, dir.z);
-      this.obj.rotation.y = yaw;
+      this.obj.rotation.y = yaw + Math.PI;
     }
     return { reachedNode };
   }
