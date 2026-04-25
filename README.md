@@ -6,7 +6,8 @@ VoodooHack 2026 entry. **PathFlow**: a real-time bus-routing puzzle game. Mini M
 
 1. **[`DEVELOPER_BRIEF.md`](./DEVELOPER_BRIEF.md)** — implementation plan, stack, architecture, deliverable priorities. Read first.
 2. **[`pathflow_design.md`](./pathflow_design.md)** — game design doc: rules, mechanics, JSON level schema. Source of truth for gameplay.
-3. **[`ASSET_GENERATION_SPEC.md`](./ASSET_GENERATION_SPEC.md)** — execution guide for the artist: per-asset Scenario + Meshy prompts, Blender cleanup recipe, validation checklist.
+3. **[`ASSET_GENERATION_SPEC.md`](./ASSET_GENERATION_SPEC.md)** — content spec for the artist: per-asset Scenario + Meshy prompts, paths, tri budgets, material slot names.
+4. **[`TOOL_WALKTHROUGH.md`](./TOOL_WALKTHROUGH.md)** — process guide for the artist: button-by-button instructions for Scenario, Meshy, and Blender, with one worked end-to-end example (the bus).
 
 ## Working on this repo
 
