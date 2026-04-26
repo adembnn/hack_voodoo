@@ -392,3 +392,69 @@ a { color: inherit; text-decoration: none; }
   .boot-logo { font-size: clamp(40px, 13vw, 72px); -webkit-text-stroke: 4px var(--ink); }
   .boot-bar  { width: min(200px, 70vw); height: 12px; }
 }
+
+/* ============================================================
+   Dev-only viewport toggle (mounted by mountViewportToggle).
+   Lets QA flip between full-window desktop and an iPhone-SE-sized
+   (375×667) preview iframe to validate responsive layouts without
+   leaving the browser. The iframe creates a real sub-viewport so
+   `@media (max-width: …)` rules actually fire inside it.
+   The button sits TOP-LEFT but offset past the coin pill so it never
+   stacks on top of it. Topbar coin pill is ~180px wide on desktop;
+   we leave a safe 220px gutter.
+   ============================================================ */
+#viewport-toggle {
+  position: fixed;
+  top: 12px;
+  left: 220px;
+  z-index: 9999;
+  padding: 6px 12px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 3px 0 var(--ink), 0 6px 14px rgba(75, 45, 18, 0.25);
+  cursor: pointer;
+  transition: transform 80ms var(--ease-out), box-shadow 80ms var(--ease-out);
+}
+#viewport-toggle:hover { transform: translateY(-1px); }
+#viewport-toggle:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink), 0 2px 6px rgba(75, 45, 18, 0.2);
+}
+#viewport-toggle.is-active {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue-deep);
+  box-shadow: 0 3px 0 var(--blue-deep), 0 6px 14px rgba(29, 106, 158, 0.35);
+}
+
+/* Mobile-preview mode: hide the desktop app entirely, swap a dark backdrop
+   in, and let the iframe (#viewport-iframe) take over centred on screen.
+   The iframe carries its own viewport so all responsive media queries
+   fire inside it correctly. */
+body.is-mobile-preview {
+  background: #2a2a2a;
+}
+body.is-mobile-preview #app {
+  display: none;
+}
+#viewport-iframe {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 375px;
+  height: 667px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  border: none;
+  border-radius: 32px;
+  background: #000;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55), 0 0 0 8px #1a1a1a;
+  z-index: 9000;
+}

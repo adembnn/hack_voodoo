@@ -23,7 +23,7 @@ export class BarrierTool implements Tool {
     parent.add(this.obj);
 
     const visual = assets.get("tool_barrier");
-    visual.scale.setScalar(1.4);
+    visual.scale.setScalar(1.25);
     this.obj.add(visual);
 
     visual.traverse((child) => {

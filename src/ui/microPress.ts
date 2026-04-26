@@ -14,29 +14,51 @@ let mounted = false;
 
 const SELECTORS = ".btn-poster, .icon-btn, .pill, .level-tab, .level-node, .card.is-clickable, [data-go], [data-buy], [data-mystery], [data-action], [data-daily]";
 
-let clickAudio: HTMLAudioElement | null = null;
-
-function ensureAudio(): HTMLAudioElement | null {
-  if (clickAudio) return clickAudio;
-  // Tiny click sound generated as a base64 wav — minimalistic "tk" tick.
-  // Synth: 80 samples of decaying square at ~6kHz.
-  try {
-    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    // Do not actually play here — rather keep ctx around for runtime synthesis.
-    // We use a global AudioContext on demand.
-    audioCtx = ctx;
-  } catch { /* no-op */ }
-  return null;
-}
-
 let audioCtx: AudioContext | null = null;
 
+/**
+ * Lazily-instantiated, **process-wide** AudioContext shared by every SFX
+ * helper (microPress, SoundFx). Keeping a single context avoids the iOS
+ * Safari 6-context-per-tab limit and prevents lag spikes from spinning up
+ * a new audio graph on every tap.
+ *
+ * On iOS Safari the context is born `suspended` if created outside a user
+ * gesture — every playback helper calls `resumeAudioCtx()` first to be safe.
+ */
+export function getAudioCtx(): AudioContext | null {
+  if (audioCtx) return audioCtx;
+  try {
+    const Ctor = window.AudioContext
+      || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    audioCtx = new Ctor();
+  } catch {
+    audioCtx = null;
+  }
+  return audioCtx;
+}
+
+/** Resume the shared ctx if the browser parked it in `suspended` (iOS Safari autoplay policy). */
+export function resumeAudioCtx(): void {
+  const ac = getAudioCtx();
+  if (ac && ac.state === "suspended") {
+    // Best-effort — if it rejects we silently fall back to a no-op.
+    void ac.resume().catch(() => undefined);
+  }
+}
+
+/** Volume multiplier 0..1 from user settings. Returns 0 if SFX are muted. */
+export function getSfxVolume(): number {
+  return Math.max(0, Math.min(1, GameState.getSettings().sfx));
+}
+
 function playClick(volume = 0.35) {
-  if (!audioCtx) ensureAudio();
+  const audioCtx = getAudioCtx();
   if (!audioCtx) return;
-  const settings = GameState.getSettings();
-  if (settings.sfx <= 0) return;
-  const v = volume * settings.sfx;
+  resumeAudioCtx();
+  const sfx = getSfxVolume();
+  if (sfx <= 0) return;
+  const v = volume * sfx;
   try {
     const t0 = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
@@ -105,11 +127,12 @@ export function pulse(el: HTMLElement) {
  * @param pitch 0..1 — 0 is low (combo x1), 1 is high (combo x5+).
  */
 export function clickSound(pitch = 0.5, volume = 0.4) {
-  if (!audioCtx) ensureAudio();
+  const audioCtx = getAudioCtx();
   if (!audioCtx) return;
-  const s = GameState.getSettings();
-  if (s.sfx <= 0) return;
-  const v = volume * s.sfx;
+  resumeAudioCtx();
+  const sfx = getSfxVolume();
+  if (sfx <= 0) return;
+  const v = volume * sfx;
   try {
     const t0 = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();

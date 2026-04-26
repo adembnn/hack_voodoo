@@ -265,7 +265,7 @@ export class EndOfLevelModal {
     overlay.innerHTML = `
       <div class="modal eol-fail">
         <span class="eyebrow">Game over</span>
-        <h2 class="is-fail">${escape(p.reason ?? "Time's Up")}</h2>
+        <h2 class="is-fail">${escape(p.reason ?? "Time's Out")}</h2>
         <p>You delivered ${p.delivered} passenger${p.delivered === 1 ? "" : "s"}. One more try?</p>
         <div class="actions">
           ${showLastChance ? `

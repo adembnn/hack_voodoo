@@ -3,69 +3,79 @@
   "name": "Pretzel",
   "difficulty": 3,
   "par": 4500,
-  "timeLimit": 140,
+  "timeLimit": 55,
   "nodes": [
-    { "id": "spawnT", "pos": { "x": -8, "y": -3 }, "kind": "spawn" },
-    { "id": "spawnB", "pos": { "x": -8, "y":  3 }, "kind": "spawn" },
-    { "id": "jLT",    "pos": { "x": -4, "y": -3 }, "kind": "junction" },
-    { "id": "jLB",    "pos": { "x": -4, "y":  3 }, "kind": "junction" },
-    { "id": "stRed",  "pos": { "x":  0, "y": -3 }, "kind": "station" },
-    { "id": "stBlue", "pos": { "x":  0, "y":  3 }, "kind": "station" },
-    { "id": "jC",     "pos": { "x":  0, "y":  0 }, "kind": "junction" },
-    { "id": "stYel",  "pos": { "x":  3, "y": -3 }, "kind": "station" },
-    { "id": "stPur",  "pos": { "x":  3, "y":  3 }, "kind": "station" },
-    { "id": "jR",     "pos": { "x":  6, "y":  0 }, "kind": "junction" },
-    { "id": "exitT",  "pos": { "x":  8, "y": -3 }, "kind": "exit" },
-    { "id": "exitB",  "pos": { "x":  8, "y":  3 }, "kind": "exit" }
+    { "id": "spawnA",  "pos": { "x": -8, "y": -2   }, "kind": "spawn"    },
+    { "id": "spawnB",  "pos": { "x": -8, "y":  2   }, "kind": "spawn"    },
+    { "id": "jL",      "pos": { "x": -3, "y":  0   }, "kind": "junction" },
+    { "id": "stRed",   "pos": { "x":  0, "y": -3.0 }, "kind": "station"  },
+    { "id": "stYel",   "pos": { "x":  0, "y": -0.7 }, "kind": "station"  },
+    { "id": "stBlue",  "pos": { "x":  0, "y":  1.0 }, "kind": "station"  },
+    { "id": "stPurp",  "pos": { "x":  0, "y":  3.4 }, "kind": "station"  },
+    { "id": "jR",      "pos": { "x":  3, "y":  0   }, "kind": "junction" },
+    { "id": "jBackL",  "pos": { "x": -3, "y": -5   }, "kind": "junction" },
+    { "id": "jBackR",  "pos": { "x":  3, "y": -5   }, "kind": "junction" },
+    { "id": "exit",    "pos": { "x":  8, "y":  0   }, "kind": "exit"     }
   ],
   "edges": [
-    { "id": "e_inT",     "a": "spawnT", "b": "jLT"   },
-    { "id": "e_inB",     "a": "spawnB", "b": "jLB"   },
-    { "id": "e_lt_red",  "a": "jLT",    "b": "stRed" },
-    { "id": "e_lt_C",    "a": "jLT",    "b": "jC"    },
-    { "id": "e_lb_blue", "a": "jLB",    "b": "stBlue" },
-    { "id": "e_lb_C",    "a": "jLB",    "b": "jC"    },
-    { "id": "e_red_C",   "a": "stRed",  "b": "jC"    },
-    { "id": "e_blue_C",  "a": "stBlue", "b": "jC"    },
-    { "id": "e_C_yel",   "a": "jC",     "b": "stYel" },
-    { "id": "e_C_pur",   "a": "jC",     "b": "stPur" },
-    { "id": "e_yel_R",   "a": "stYel",  "b": "jR"    },
-    { "id": "e_pur_R",   "a": "stPur",  "b": "jR"    },
-    { "id": "e_R_outT",  "a": "jR",     "b": "exitT" },
-    { "id": "e_R_outB",  "a": "jR",     "b": "exitB" }
+    { "id": "e_loopC",   "a": "jBackR", "b": "jR"     },
+    { "id": "e_yel_in",  "a": "jL",     "b": "stYel"  },
+    { "id": "e_blu_in",  "a": "jL",     "b": "stBlue" },
+    { "id": "e_red_in",  "a": "jL",     "b": "stRed"  },
+    { "id": "e_pur_in",  "a": "jL",     "b": "stPurp" },
+    { "id": "e_inA",     "a": "spawnA", "b": "jL"     },
+    { "id": "e_inB",     "a": "spawnB", "b": "jL"     },
+    { "id": "e_loopA",   "a": "jL",     "b": "jBackL" },
+    { "id": "e_yel_out", "a": "stYel",  "b": "jR"     },
+    { "id": "e_blu_out", "a": "stBlue", "b": "jR"     },
+    { "id": "e_red_out", "a": "stRed",  "b": "jR"     },
+    { "id": "e_pur_out", "a": "stPurp", "b": "jR"     },
+    { "id": "e_out",     "a": "jR",     "b": "exit"   },
+    { "id": "e_loopB",   "a": "jBackL", "b": "jBackR" }
   ],
   "spawns": [
-    { "nodeId": "spawnT", "startEdge": "e_inT", "busColor": "red",    "at": 1,  "interval": 6  },
-    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "blue",   "at": 3,  "interval": 6  },
-    { "nodeId": "spawnT", "startEdge": "e_inT", "busColor": "yellow", "at": 8,  "interval": 8  },
-    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "purple", "at": 11, "interval": 8  },
-    { "nodeId": "spawnT", "startEdge": "e_inT", "busColor": "purple", "at": 22, "interval": 12 },
-    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "yellow", "at": 26, "interval": 12 }
+    { "nodeId": "spawnA", "startEdge": "e_inA", "busColor": "red",    "at": 2,  "interval": 12, "speed": 2.6, "capacity": 5 },
+    { "nodeId": "spawnA", "startEdge": "e_inA", "busColor": "yellow", "at": 5,  "interval": 12, "speed": 2.6, "capacity": 5 },
+    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "blue",   "at": 8,  "interval": 12, "speed": 2.6, "capacity": 5 },
+    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "purple", "at": 11, "interval": 12, "speed": 2.6, "capacity": 5 }
   ],
   "stations": [
-    { "nodeId": "stRed",  "emitEdge": "e_lt_red",  "color": "red",    "emitInterval": 4, "maxPickups": 3 },
-    { "nodeId": "stBlue", "emitEdge": "e_lb_blue", "color": "blue",   "emitInterval": 4, "maxPickups": 3 },
-    { "nodeId": "stYel",  "emitEdge": "e_C_yel",   "color": "yellow", "emitInterval": 5, "maxPickups": 3 },
-    { "nodeId": "stPur",  "emitEdge": "e_C_pur",   "color": "purple", "emitInterval": 5, "maxPickups": 3 }
+    { "nodeId": "stRed",  "emitEdge": "e_red_in", "color": "red",    "emitInterval": 5, "maxPickups": 3 },
+    { "nodeId": "stYel",  "emitEdge": "e_yel_in", "color": "yellow", "emitInterval": 5, "maxPickups": 3 },
+    { "nodeId": "stBlue", "emitEdge": "e_blu_in", "color": "blue",   "emitInterval": 5, "maxPickups": 3 },
+    { "nodeId": "stPurp", "emitEdge": "e_pur_in", "color": "purple", "emitInterval": 5, "maxPickups": 3 }
   ],
   "exits": [
-    { "nodeId": "exitT" },
-    { "nodeId": "exitB" }
+    { "nodeId": "exit" }
   ],
   "tools": [
-    { "id": "sw_jLT", "type": "switch",    "nodeId": "jLT", "config": { "options": ["e_lt_red", "e_lt_C"] } },
-    { "id": "sw_jLB", "type": "switch",    "nodeId": "jLB", "config": { "options": ["e_lb_blue", "e_lb_C"] } },
-    { "id": "sw_jC",  "type": "switch",    "nodeId": "jC",  "config": { "options": ["e_C_yel", "e_C_pur"] } },
-    { "id": "sw_jR",  "type": "switch",    "nodeId": "jR",  "config": { "options": ["e_R_outT", "e_R_outB"] } },
-    { "id": "br_yel", "type": "barrier", "edgeId": "e_yel_R" },
-    { "id": "sz_red", "type": "speedZone", "edgeId": "e_red_C", "config": { "multiplier": 1.6 } }
+    { "id": "br_yel",  "type": "barrier", "edgeId": "e_yel_in", "config": { "t": 0.5 } },
+    { "id": "br_blu",  "type": "barrier", "edgeId": "e_blu_in", "config": { "t": 0.5 } },
+    { "id": "br_red",  "type": "barrier", "edgeId": "e_red_in", "config": { "t": 0.5 } },
+    { "id": "br_exit", "type": "barrier", "edgeId": "e_out",    "config": { "t": 0.5 } },
+    { "id": "ut_red",  "type": "uturn",   "edgeId": "e_red_out", "config": { "t": 0.5 } },
+    { "id": "ut_loop", "type": "uturn",   "edgeId": "e_loopB",  "config": { "t": 0.5 } }
   ],
   "objectives": [
-    { "type": "delivery", "target": 22 }
+    { "type": "delivery", "target": 26 }
+  ],
+  "decorations": [
+    { "id": "tree_1",  "type": "tree", "x": -7,   "z": -3.7 },
+    { "id": "tree_2",  "type": "tree", "x": -7,   "z":  3.7 },
+    { "id": "tree_3",  "type": "tree", "x":  7,   "z": -3.6 },
+    { "id": "tree_4",  "type": "tree", "x":  7,   "z":  3.6 },
+    { "id": "tree_5",  "type": "tree", "x": -1.6, "z":  4.5 },
+    { "id": "tree_6",  "type": "tree", "x":  1.6, "z": -4.0 },
+    { "id": "tree_7",  "type": "tree", "x": -5.5, "z": -5.6 },
+    { "id": "tree_8",  "type": "tree", "x":  5.5, "z": -5.6 },
+    { "id": "tree_9",  "type": "tree", "x": -1.5, "z": -5.6 },
+    { "id": "tree_10", "type": "tree", "x":  1.5, "z": -5.6 },
+    { "id": "tree_11", "type": "tree", "x":  4.4, "z":  3.4 },
+    { "id": "tree_12", "type": "tree", "x": -4.4, "z":  3.4 }
   ],
   "hints": [
-    "Four stations, two spawns: route red & yellow through the top, blue & purple through the bottom.",
-    "Use the center crossing switch to direct toward yellow or purple — mind the barrier on the yellow exit.",
-    "The speed zone on the red lane is your timing lifeline when buses pile up."
+    "Cumul-close routing: open = yellow, close yel = blue, close yel+blu = red, close yel+blu+red = purple.",
+    "Lock the EXIT barrier to activate the loop — buses recycle through stations and rack up extra pickups.",
+    "U-turn pads (purple): on the red lane = second pickup at stRed; on the loop = thin out a stuck loop."
   ]
 }

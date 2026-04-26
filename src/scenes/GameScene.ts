@@ -8,17 +8,23 @@ import { Bus } from "../game/Bus";
 import { Station } from "../game/Station";
 import { Pickup } from "../game/Pickup";
 import { makeTool, type Tool } from "../game/tools";
-import { SwitchTool } from "../game/tools/SwitchTool";
-import { DirectionSignTool } from "../game/tools/DirectionSignTool";
 import { BarrierTool } from "../game/tools/BarrierTool";
 import { SpeedZoneTool } from "../game/tools/SpeedZoneTool";
 import { PortalTool } from "../game/tools/PortalTool";
+import { UturnTool } from "../game/tools/UturnTool";
 import { Pathfinder, type PathContext } from "../game/Pathfinder";
 import { FlowField } from "../game/FlowField";
 import { setupToonLighting } from "../game/fx/ToonLights";
 import { ParticleBurst } from "../game/fx/ParticleBurst";
 import { squash, popIn } from "../game/fx/Squash";
-import { playCollision } from "../game/fx/SoundFx";
+import {
+  playCollision,
+  playPickupBop,
+  playDeliverDing,
+  playUturnSwoosh,
+  playToolPlace,
+  playTimeUp,
+} from "../game/fx/SoundFx";
 import { ScoreTracker } from "../game/Score";
 import { busTypeOf } from "../game/BusTypes";
 import { GameState } from "../game/GameState";
@@ -43,7 +49,10 @@ interface SeatedPassenger {
   seatIdx: number;
 }
 
-const PICKUP_DIST = 0.85;
+// Pickup proximity radius (world units). Kept tight enough that a bus on a
+// neighbouring lane near an intersection cannot grab a stickman queued on the
+// other lane — only the bus actually driving past the station collects it.
+const PICKUP_DIST = 0.45;
 // Fallback capacity used only if a level somehow ships without a bus type or
 // explicit `capacity` override. The "basic" bus type is the source of truth.
 const BUS_CAPACITY_DEFAULT = busTypeOf("basic").capacity;
@@ -98,6 +107,15 @@ export class GameScene implements BaseScene {
   private elapsed = 0;
   private firstPickupSpawned = false;
   private timeLeft = 0;
+  /**
+   * Counts seconds spent past `timeLeft <= 0` while at least one bus was still
+   * delivering. Bounded at 3 s — beyond that we ALWAYS fail the run regardless
+   * of in-flight buses, so a stuck bus carrying passengers can no longer hide
+   * a timeout indefinitely.
+   */
+  private timeOutGrace = 0;
+  /** True once the TIME'S OUT banner is on screen, so we don't double-fire. */
+  private timeoutBannerShown = false;
   private score = new ScoreTracker();
   private burst!: ParticleBurst;
   private flow = new FlowField();
@@ -543,10 +561,6 @@ export class GameScene implements BaseScene {
     const overrides = new Map<string, string>();
     const blocked = new Set<string>();
     for (const t of this.tools.values()) {
-      if (t instanceof SwitchTool || t instanceof DirectionSignTool) {
-        const e = t.preferredEdge();
-        if (t.def.nodeId && e) overrides.set(t.def.nodeId, e);
-      }
       if (t instanceof BarrierTool && t.isBlocked() && t.def.edgeId) blocked.add(t.def.edgeId);
     }
     return { switchOverrides: overrides, blocked, exits: this.exits };
@@ -804,7 +818,6 @@ export class GameScene implements BaseScene {
     }
 
     const tool = this.pickToolByRaycast();
-    this.setDebug(`click @ (${hitPoint.x.toFixed(1)}, ${hitPoint.z.toFixed(1)}) → ${tool ? `${tool.def.type}:${tool.def.id}` : "no tool nearby"}`);
     if (tool && tool.toggle) {
       tool.toggle();
       tool.obj.scale.set(1, 1, 1);
@@ -1100,9 +1113,15 @@ export class GameScene implements BaseScene {
       this.applySpeedModifiers(bus);
       const r = bus.update(dtScaled, this.graph);
       const barrierBlocked = this.applyBarrierStop(bus);
+      const flipped = this.applyUturnFlip(bus);
+      if (flipped) pathDirty = true;
       this.applyBusTailgating(bus);
       this.collectPickupsAlong(bus);
-      if (r.reachedNode && !barrierBlocked) {
+      // A U-turn that fired exactly on the same frame the bus reached a node
+      // sets bus.t back to a fresh fraction of the same edge — the node arrival
+      // is no longer relevant and would push the bus onto the wrong outgoing
+      // edge. Skipping the arrival lets the next frame re-evaluate cleanly.
+      if (r.reachedNode && !barrierBlocked && !flipped) {
         this.handleNodeArrival(bus, r.reachedNode, ctx);
         pathDirty = true;
       }
@@ -1144,7 +1163,11 @@ export class GameScene implements BaseScene {
     ) {
       const target = this.level?.objectives.find((o) => o.type === "delivery")?.target ?? Infinity;
       if (this.score.state.delivered < target) {
-        this.endLevel(false, "Plus de bus !");
+        // The fleet is exhausted but the player may still have earned 1★ or
+        // 2★ via the recovery ratio (delivered / spawned). We hand off to the
+        // star evaluation: a positive star count → CLEARED modal; zero → fail.
+        const stars = this.score.computeStars();
+        this.endLevel(stars >= 1, stars >= 1 ? undefined : "Plus de bus !");
         return;
       }
     }
@@ -1160,7 +1183,21 @@ export class GameScene implements BaseScene {
       const stillDelivering =
         this.exitingBuses.length > 0 ||
         this.buses.some((b) => b.passengers.length > 0);
-      if (!stillDelivering) this.endLevel(false);
+      // Bus-still-delivering grace is BOUNDED: we give committed deliveries
+      // up to 3 s to land after the clock expires. Past that, fail no matter
+      // what (a stuck bus carrying passengers could otherwise hang the timer
+      // forever — most common when a U-turn loop or barrier traps the bus).
+      if (stillDelivering && this.timeOutGrace < 3) {
+        this.timeOutGrace += dtScaled;
+      } else {
+        // Timer expiry is a hard fail — the player ran out of time. The star
+        // system still applies to the OTHER end conditions (fleet exhausted
+        // mid-level, see the block above), but a clock that hits zero is the
+        // canonical "Game Over" trigger and should always show the fail modal.
+        // Note: `delivered >= target` is handled live in handleNodeArrival(),
+        // so by the time we get here the player has NOT met the target.
+        this.triggerTimeOutFail();
+      }
     }
   }
 
@@ -1175,6 +1212,57 @@ export class GameScene implements BaseScene {
       if (bus.t > barrierT + 0.05) continue; // already past the barrier arm, let through
       bus.t = Math.min(bus.t, stopT);
       bus.setPositionOnEdge(this.graph);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Look for an armed `UturnTool` on the bus's current edge. If the bus has
+   * crossed the pad's parametric `t` (in its own traversal frame) AND the pad
+   * hasn't already fired on this bus during this edge traversal, flip the bus:
+   *
+   *   bus.t      ← 1 - bus.t        // mirrored along the edge
+   *   bus.fromA  ← !bus.fromA       // travel direction reverses
+   *   bus.uturnTriggered.add(id)    // lockout until enterEdge() clears it
+   *
+   * The pad stays armed (the tool is a player toggle, not a one-shot trap),
+   * but the per-bus lockout prevents the bus from re-flipping while still
+   * crossing back over the pad in the opposite direction.
+   *
+   * Returns true when a flip just happened — caller marks pathDirty and
+   * skips that frame's `handleNodeArrival` call (the bus is no longer at a
+   * node end after the flip).
+   */
+  private applyUturnFlip(bus: Bus): boolean {
+    if (!this.graph || bus.state !== "running") return false;
+    for (const tool of this.tools.values()) {
+      if (!(tool instanceof UturnTool)) continue;
+      if (!tool.armed) continue;
+      if (tool.def.edgeId !== bus.edgeId) continue;
+      if (bus.uturnTriggered.has(tool.def.id)) continue;
+      // The pad's `t` is stored in the canonical (from-A) edge frame. The
+      // bus's `t` is in its own traversal frame. Convert one to the other.
+      const padT = (tool.def.config?.t as number | undefined) ?? 0.5;
+      const padBusT = bus.fromA ? padT : 1 - padT;
+      // Trigger when the bus has just reached or crossed the pad in its
+      // own frame. Small ε keeps the trigger from firing prematurely while
+      // the bus is still upstream.
+      if (bus.t < padBusT - 0.02) continue;
+      bus.t = 1 - bus.t;
+      bus.fromA = !bus.fromA;
+      bus.uturnTriggered.add(tool.def.id);
+      bus.setPositionOnEdge(this.graph);
+      const dir = this.graph.edgeDirection(bus.edgeId, bus.fromA);
+      if (dir.lengthSq() > 0) {
+        const yaw = Math.atan2(dir.x, dir.z);
+        bus.obj.rotation.y = yaw + Math.PI;
+      }
+      // Visual feedback so the flip reads instantly.
+      squash(bus.obj, 0.32, 260);
+      this.ctxRef.shake.add(0.18);
+      playUturnSwoosh();
+      this.burst.emit(bus.obj.position.clone().add(new THREE.Vector3(0, 0.4, 0)), 0xb586ff, 8);
       return true;
     }
     return false;
@@ -1249,6 +1337,9 @@ export class GameScene implements BaseScene {
         this.ctxRef.shake.add(0.08);
         squash(bus.obj, 0.15, 180);
         this.popText(bus.obj.position, "+1", "#ffe066");
+        // Crescendo "bop, Bop, BOP": pitch + volume climb with the seat index.
+        // The last seat triggers a fuller two-voice "BOP" (see SoundFx).
+        playPickupBop(seatIdx, bus.capacity);
       }
     }
   }
@@ -1468,8 +1559,14 @@ export class GameScene implements BaseScene {
       }
     }
 
-    // ----- 3. Quota = simulated bus count, floored at the legacy bound
-    return Math.max(count, legacyMinimum);
+    // ----- 3. Quota = simulated bus count, floored at the legacy bound,
+    //         then padded with a +20% comfort margin so a player who lets
+    //         a bus or two crash isn't punished with an instant fail. The
+    //         star system (Score.computeStars) handles partial-recovery
+    //         outcomes — the quota just needs to be generous enough that
+    //         the player has buses for graceful failure cases.
+    const minimum = Math.max(count, legacyMinimum);
+    return Math.ceil(minimum * 1.2);
   }
 
   private fireSpawn(s: PendingSpawn): boolean {
@@ -1802,6 +1899,7 @@ export class GameScene implements BaseScene {
     this.recomputeFlow();
     this.exitBarrierPlace();
     clickSound(0.95, 0.4);
+    playToolPlace();
     this.ctxRef.shake.add(0.1);
   }
 
@@ -1845,6 +1943,11 @@ export class GameScene implements BaseScene {
         this.bonusCoins += 25 * delivered; // +25 per delivered passenger
         this.showBanner(`CLUTCH × ${delivered}`, "is-gold", 1200);
         clickSound(0.95, 0.6);
+      }
+
+      // Combo-aware delivery chime — bigger combos sound brighter & higher.
+      if (delivered > 0) {
+        playDeliverDing(this.score.state.combo);
       }
 
       // Bus continues straight past the arch before despawning. We compute the
@@ -2087,6 +2190,46 @@ export class GameScene implements BaseScene {
   // ============================================================
   //                          End of level
   // ============================================================
+
+  /**
+   * Two-step time-out flow:
+   *   1. Drop a full-screen "TIME'S OUT" banner with a hard shake + audio
+   *      stinger so the player feels the moment.
+   *   2. After 700 ms, call `endLevel(false, "Time's Out")` which mounts
+   *      the standard fail modal (Last Chance / Retry / Menu).
+   *
+   * Idempotent: subsequent calls bail via `timeoutBannerShown`, so a stuck
+   * bus that meanders past the 3 s grace window can't double-trigger.
+   */
+  private triggerTimeOutFail() {
+    if (this.timeoutBannerShown || this.over) {
+      // Even if the banner already played, we still need to ensure the
+      // modal eventually fires. (Belt-and-braces: in practice the 700 ms
+      // setTimeout below always reaches endLevel().)
+      if (!this.over) this.endLevel(false, "Time's Out");
+      return;
+    }
+    this.timeoutBannerShown = true;
+
+    // Audio + camera kick first — feels more like a real "buzzer" event.
+    playTimeUp();
+    this.ctxRef.shake.add(0.5);
+
+    // Mount the overlay. Pure DOM (no React/Three) so it survives even if
+    // the canvas is lagging. CSS handles the pulse animation.
+    const overlay = document.createElement("div");
+    overlay.className = "timeout-overlay";
+    overlay.innerHTML = `<span class="timeout-overlay-text">TIME'S OUT</span>`;
+    this.uiRoot.appendChild(overlay);
+
+    // After the banner peaks, hand off to the standard fail modal. Using a
+    // setTimeout (not an rAF chain) makes the pacing deterministic regardless
+    // of frame drops — important on slow phones.
+    window.setTimeout(() => {
+      overlay.remove();
+      if (!this.over) this.endLevel(false, "Time's Out");
+    }, 700);
+  }
 
   private endLevel(won: boolean, reason?: string) {
     if (this.over || !this.level) return;

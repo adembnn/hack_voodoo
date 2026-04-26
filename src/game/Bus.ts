@@ -31,6 +31,13 @@ export class Bus {
   state: BusState = "running";
   obj: THREE.Object3D;
   preferredEdge?: string;
+  /**
+   * Set of U-turn tool ids that have already flipped this bus on its current
+   * edge. Cleared on every `enterEdge()` call so a U-turn pad re-triggers
+   * the next time the bus enters the same edge — but never re-triggers
+   * mid-traversal (which would lock the bus into an infinite oscillation).
+   */
+  uturnTriggered: Set<string> = new Set();
   // Entrance animation (state === "entering"): slides obj from off-screen origin to spawn point.
   private enterFrom?: THREE.Vector3;
   private enterTo?: THREE.Vector3;
@@ -213,6 +220,9 @@ export class Bus {
     this.edgeId = edgeId;
     this.fromA = fromA;
     this.t = 0;
+    // A new edge means any previously-fired U-turn pad on the previous edge
+    // is irrelevant here — clear the flag so the next encounter re-arms.
+    this.uturnTriggered.clear();
   }
 
   destroy() {

@@ -3,7 +3,7 @@
   "name": "First Stop",
   "difficulty": 1,
   "par": 1500,
-  "timeLimit": 90,
+  "timeLimit": 23,
   "nodes": [
     { "id": "spawn",   "pos": { "x": -5, "y":  0   }, "kind": "spawn"    },
     { "id": "j1",      "pos": { "x": -2, "y":  0   }, "kind": "junction" },
@@ -14,25 +14,25 @@
   ],
   "edges": [
     { "id": "e_in",       "a": "spawn",  "b": "j1"     },
-    { "id": "e_red_in",   "a": "j1",     "b": "stRed"  },
-    { "id": "e_red_out",  "a": "stRed",  "b": "j2"     },
-    { "id": "e_blue_in",  "a": "j1",     "b": "stBlue" },
-    { "id": "e_blue_out", "a": "stBlue", "b": "j2"     },
+    { "id": "e_top_in",   "a": "j1",     "b": "stRed"  },
+    { "id": "e_bot_in",   "a": "j1",     "b": "stBlue" },
+    { "id": "e_top_out",  "a": "stRed",  "b": "j2"     },
+    { "id": "e_bot_out",  "a": "stBlue", "b": "j2"     },
     { "id": "e_out",      "a": "j2",     "b": "exit"   }
   ],
   "spawns": [
-    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "red",  "at": 5,  "interval": 8, "speed": 2.6 },
-    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "blue", "at": 9,  "interval": 8, "speed": 2.6 }
+    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "red",  "at": 4, "interval": 8, "speed": 2.4 },
+    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "blue", "at": 8, "interval": 8, "speed": 2.4 }
   ],
   "stations": [
-    { "nodeId": "stRed",  "emitEdge": "e_red_in",  "color": "red",  "emitInterval": 1.6, "maxPickups": 3 },
-    { "nodeId": "stBlue", "emitEdge": "e_blue_in", "color": "blue", "emitInterval": 1.6, "maxPickups": 3 }
+    { "nodeId": "stRed",  "emitEdge": "e_top_in", "color": "red",  "emitInterval": 1.6, "maxPickups": 3 },
+    { "nodeId": "stBlue", "emitEdge": "e_bot_in", "color": "blue", "emitInterval": 1.6, "maxPickups": 3 }
   ],
   "exits": [
     { "nodeId": "exit" }
   ],
   "tools": [
-    { "id": "sw_j1", "type": "switch", "nodeId": "j1", "config": { "options": ["e_red_in", "e_blue_in"] } }
+    { "id": "br_top", "type": "barrier", "edgeId": "e_top_in", "config": { "t": 0.5 } }
   ],
   "objectives": [
     { "type": "delivery", "target": 8 }
@@ -42,11 +42,12 @@
     { "id": "tree_2", "type": "tree", "x": -4, "z":  3 },
     { "id": "tree_3", "type": "tree", "x":  4, "z": -3 },
     { "id": "tree_4", "type": "tree", "x":  6, "z":  3 },
-    { "id": "tree_5", "type": "tree", "x":  0, "z": -4 },
-    { "id": "tree_6", "type": "tree", "x":  0, "z":  4 }
+    { "id": "tree_5", "type": "tree", "x":  0, "z": -3.6 },
+    { "id": "tree_6", "type": "tree", "x":  0, "z":  3.6 }
   ],
   "hints": [
-    "Tap the switch in the middle to send each bus to its matching color station.",
-    "Pick up passengers, then drive to the exit — chain deliveries for combo bonuses!"
+    "No more switches — use the barrier to BLOCK a road.",
+    "Red bus arrives first: leave the barrier OPEN, it goes straight to the red stop.",
+    "When the blue bus is coming, CLOSE the top barrier so it gets diverted to the blue stop."
   ]
 }

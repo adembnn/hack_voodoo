@@ -11,7 +11,6 @@ const MODEL_KEYS = [
   "stop_premium",
   "tool_switch",
   "tool_direction",
-  "direction_sign",
   "tool_portal",
   "tool_barrier",
   "tool_speedzone",

@@ -12,6 +12,7 @@ import { GameScene } from "./scenes/GameScene";
 import { EditorScene } from "./scenes/EditorScene";
 import { ScreenShake } from "./game/fx/ScreenShake";
 import { mountMicroPress } from "./ui/microPress";
+import { mountViewportToggle } from "./ui/ViewportToggle";
 import { tickFromMs as tickSessionTimer } from "./game/SessionTimer";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
@@ -43,6 +44,12 @@ handleResize();
 
 GameState.load();
 mountMicroPress();
+// Dev-only mobile-preview iframe toggle. Skipped when the page itself is
+// already running INSIDE the preview iframe (URL flag `?vt=1`), otherwise
+// each iframe would mount its own toggle and recurse infinitely.
+if (import.meta.env.DEV && !new URLSearchParams(location.search).has("vt")) {
+  mountViewportToggle();
+}
 
 const assets = new AssetLoader();
 const sceneManager = new SceneManager({ renderer, uiRoot, assets });

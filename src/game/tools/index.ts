@@ -2,13 +2,12 @@ import * as THREE from "three";
 import type { AssetLoader } from "../../assets/AssetLoader";
 import type { ToolDef } from "../types";
 import type { PathGraph } from "../PathGraph";
-import { SwitchTool } from "./SwitchTool";
-import { DirectionSignTool } from "./DirectionSignTool";
 import { PortalTool } from "./PortalTool";
 import { BarrierTool } from "./BarrierTool";
 import { SpeedZoneTool } from "./SpeedZoneTool";
 import { MagnetTool } from "./MagnetTool";
 import { HoleTool } from "./HoleTool";
+import { UturnTool } from "./UturnTool";
 import type { Tool } from "./Tool";
 
 export type { Tool } from "./Tool";
@@ -17,15 +16,29 @@ export function makeTool(def: ToolDef, assets: AssetLoader, parent: THREE.Object
   const pos = resolvePosition(def, graph);
   const yaw = resolveEdgeYaw(def, graph);
   switch (def.type) {
-    case "switch": return new SwitchTool(def, assets, parent, pos, graph);
-    case "directionSign": return new DirectionSignTool(def, assets, parent, pos);
     case "portal": return new PortalTool(def, assets, parent, pos);
     case "barrier": return new BarrierTool(def, assets, parent, pos, yaw);
     case "speedZone": return new SpeedZoneTool(def, assets, parent, pos, yaw);
     case "magnet": return new MagnetTool(def, assets, parent, pos);
     case "hole": return new HoleTool(def, assets, parent, pos);
+    case "uturn": return new UturnTool(def, assets, parent, edgeAnchor(def, graph) ?? pos);
     default: return undefined;
   }
+}
+
+/**
+ * If the U-turn def references an edge with a `config.t`, place the pad at
+ * that fractional point along the edge. Otherwise fall back to the default
+ * edge midpoint resolved by `resolvePosition`.
+ */
+function edgeAnchor(def: ToolDef, graph: PathGraph): THREE.Vector3 | undefined {
+  if (!def.edgeId) return undefined;
+  const e = graph.edge(def.edgeId);
+  if (!e) return undefined;
+  const t = typeof def.config?.t === "number" ? (def.config.t as number) : 0.5;
+  const u = Math.max(0, Math.min(1, t));
+  const out = new THREE.Vector3().lerpVectors(e.a.pos3, e.b.pos3, u);
+  return out;
 }
 
 function resolveEdgeYaw(def: ToolDef, graph: PathGraph): number {

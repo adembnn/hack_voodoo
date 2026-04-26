@@ -1817,25 +1817,55 @@
 
 .editor-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   margin-bottom: 6px;
 }
 .editor-tabs button {
-  font-size: 12px;
-  padding: 8px 4px;
+  font-size: 11px;
+  padding: 7px 2px;
   background: var(--cream-2);
   border: 2px solid var(--ink-3);
   color: var(--ink);
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-family: var(--font-display);
+  white-space: nowrap;
 }
 .editor-tabs button.active { background: linear-gradient(180deg, var(--blue), var(--blue-lip)); color: #fff; border-color: var(--ink); }
 
 .editor-body { display: flex; flex-direction: column; gap: 8px; }
 
-.editor-actions { display: flex; gap: 6px; padding-top: 6px; border-top: 1px solid var(--ink-3); }
+.editor-inline-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.editor-inline-field input[type="number"] {
+  height: 28px;
+  width: 64px;
+  padding: 2px 6px;
+  background: var(--cream);
+  border: 2px solid var(--ink-3);
+  color: var(--ink);
+  border-radius: 6px;
+  font: inherit;
+}
+.editor-inline-field input[type="number"]:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  border-color: var(--blue);
+}
+
+.editor-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ink-3);
+}
+.editor-actions .btn { padding: 8px 6px; font-size: 12px; }
 
 .editor-delete-btn {
   width: 100%;
@@ -1855,45 +1885,64 @@
 }
 .settings-row {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 6px;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "target time"
+    "auto   auto";
+  gap: 8px 10px;
   align-items: end;
 }
 .settings-field {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   font-size: 11px;
+  min-width: 0;
 }
+.settings-field:nth-of-type(1) { grid-area: target; }
+.settings-field:nth-of-type(2) { grid-area: time; }
 .settings-label {
   color: var(--ink-3);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 .settings-label .auto-badge {
   font-style: normal;
   font-size: 9px;
-  color: var(--green);
-  background: rgba(116, 224, 124, 0.18);
-  padding: 0 4px;
-  border-radius: 3px;
-  margin-left: 4px;
+  color: var(--green-lip);
+  background: rgba(116, 224, 124, 0.22);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 .settings-field input[type="number"] {
-  height: 26px;
+  height: 30px;
   padding: 2px 6px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
+  background: var(--cream);
+  border: 2px solid var(--ink-3);
+  color: var(--ink);
   border-radius: 6px;
   font: inherit;
+  width: 100%;
+  min-width: 0;
+}
+.settings-field input[type="number"]:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  border-color: var(--blue);
 }
 .settings-auto {
-  height: 26px;
-  padding: 0 8px;
+  grid-area: auto;
+  height: 30px;
+  padding: 0 10px;
   font-size: 11px;
+  width: 100%;
+  white-space: nowrap;
 }
 
 /* Contextual property inspector — populated by EditorScene.renderInspector()
@@ -1926,11 +1975,11 @@
 .inspector-field-hint { color: var(--ink-3); font-size: 11px; opacity: 0.8; }
 .inspector-field input[type="number"],
 .inspector-field select {
-  height: 28px;
+  height: 30px;
   padding: 2px 6px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
+  background: var(--cream);
+  border: 2px solid var(--ink-3);
+  color: var(--ink);
   border-radius: 6px;
   font: inherit;
 }
@@ -2215,4 +2264,101 @@
   .home-cta-aura { width: 200px; height: 200px; }
   .daily-gift, .editor-btn { top: 70px; }
   .levels-btn, .mylevels-btn { top: 150px; }
+}
+
+/* ============================================================
+   ✨ Generate-a-level modal (editor)
+   Reuses .modal-backdrop + .modal styling from components.css and
+   adds a 2x2 color-coded difficulty grid.
+   ============================================================ */
+
+.generate-modal {
+  /* Slightly wider than the default modal so 4 buttons fit comfortably. */
+  width: min(420px, calc(100vw - 32px));
+}
+
+.generate-modal h2 {
+  font-size: 28px;
+}
+
+.generate-modal p {
+  text-align: center;
+}
+
+.generate-difficulty-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.generate-diff-btn {
+  width: 100%;
+  padding: 14px 12px;
+  font-family: var(--font-display, "Fredoka One", sans-serif);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform 100ms var(--ease-out, ease-out),
+              box-shadow 100ms var(--ease-out, ease-out);
+  -webkit-text-stroke: 1px var(--ink);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.generate-diff-btn:hover {
+  transform: translateY(-2px);
+}
+
+.generate-diff-btn:active {
+  transform: translateY(2px);
+}
+
+.generate-diff-btn.is-easy {
+  background: linear-gradient(180deg, var(--green), var(--green-lip));
+  box-shadow: 0 4px 0 var(--green-deep);
+}
+.generate-diff-btn.is-easy:active {
+  box-shadow: 0 1px 0 var(--green-deep);
+}
+
+.generate-diff-btn.is-medium {
+  background: linear-gradient(180deg, var(--blue), var(--blue-lip));
+  box-shadow: 0 4px 0 var(--blue-deep);
+}
+.generate-diff-btn.is-medium:active {
+  box-shadow: 0 1px 0 var(--blue-deep);
+}
+
+.generate-diff-btn.is-difficult {
+  background: linear-gradient(180deg, var(--orange), var(--orange-lip));
+  box-shadow: 0 4px 0 var(--orange-deep);
+}
+.generate-diff-btn.is-difficult:active {
+  box-shadow: 0 1px 0 var(--orange-deep);
+}
+
+.generate-diff-btn.is-impossible {
+  background: linear-gradient(180deg, var(--red), var(--red-lip));
+  box-shadow: 0 4px 0 var(--red-deep);
+  /* A subtle pulsing glow to scream "danger" — purely aesthetic. */
+  animation: pf-impossible-pulse 1.6s var(--ease-out, ease-out) infinite;
+}
+.generate-diff-btn.is-impossible:active {
+  box-shadow: 0 1px 0 var(--red-deep);
+}
+
+@keyframes pf-impossible-pulse {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 91, 91, 0)); }
+  50%      { filter: drop-shadow(0 0 12px rgba(255, 91, 91, 0.85)); }
+}
+
+@media (max-width: 480px) {
+  .generate-modal h2 { font-size: 22px; }
+  .generate-diff-btn { padding: 12px 10px; font-size: 14px; }
+  .generate-difficulty-grid { gap: 8px; }
 }

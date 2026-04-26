@@ -49,7 +49,7 @@ export interface ExitDef {
 
 export interface ToolDef {
   id: string;
-  type: "switch" | "directionSign" | "portal" | "barrier" | "speedZone" | "magnet" | "hole";
+  type: "portal" | "barrier" | "speedZone" | "magnet" | "hole" | "uturn";
   pos?: Vec2;
   edgeId?: string;
   nodeId?: string;

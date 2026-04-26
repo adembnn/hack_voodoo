@@ -19,11 +19,12 @@ import { Bus } from "../game/Bus";
 import { popIn } from "../game/fx/Squash";
 import { LevelLoader } from "../game/LevelLoader";
 import { ALL_BUS_TYPES, BUS_TYPES, busTypeOf, type BusTypeKey } from "../game/BusTypes";
+import { generateLevel, type GenDifficulty } from "../game/LevelGenerator";
 
 type Tab = "roads" | "logic" | "tools" | "design";
 type RoadTool = "node" | "edge" | "delete";
 type LogicTool = "spawn" | "station" | "exit" | "junction";
-type ToolToolKind = "switch" | "barrier" | "speedZone" | "portal";
+type ToolToolKind = "barrier";
 
 type Decoration = { id: string; type: "tree"; x: number; z: number };
 
@@ -63,7 +64,7 @@ export class EditorScene implements BaseScene {
   private tab: Tab = "roads";
   private roadTool: RoadTool = "node";
   private logicTool: LogicTool = "junction";
-  private toolKind: ToolToolKind = "switch";
+  private toolKind: ToolToolKind = "barrier";
   private edgeStart?: string;
 
   private nodeMeshes = new Map<string, NodeMesh>();
@@ -236,12 +237,6 @@ export class EditorScene implements BaseScene {
         const flag = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 4), toon(0x74e07c));
         flag.position.y = 0.6; g.add(flag); break;
       }
-      case "switch": {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.4), toon(0x444466));
-        g.add(base);
-        const lever = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.08), toon(0xffe066));
-        lever.position.y = 0.25; g.add(lever); break;
-      }
       case "barrier": {
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 0.07), toon(0xff3c47));
         bar.position.y = 0.4; g.add(bar);
@@ -332,6 +327,7 @@ export class EditorScene implements BaseScene {
       <div class="editor-inspector" data-inspector hidden></div>
       <div class="editor-actions">
         <button class="btn small" data-act="play">▶ Test</button>
+        <button class="btn small ghost" data-act="generate" title="Generate a level">✨ Generate</button>
         <button class="btn small ghost" data-act="export">Export</button>
         <button class="btn small ghost" data-act="clear">Clear</button>
       </div>
@@ -371,6 +367,7 @@ export class EditorScene implements BaseScene {
     });
     root.querySelector<HTMLButtonElement>("[data-act='clear']")?.addEventListener("click", () => this.clearLevel());
     root.querySelector<HTMLButtonElement>("[data-act='play']")?.addEventListener("click", () => this.playTest());
+    root.querySelector<HTMLButtonElement>("[data-act='generate']")?.addEventListener("click", () => this.openGenerateModal());
     this.deleteSelBtn = root.querySelector<HTMLButtonElement>("[data-act='delete-sel']");
     this.deleteSelBtn?.addEventListener("click", () => this.deleteSelected());
     this.inspectorEl = root.querySelector<HTMLElement>("[data-inspector]");
@@ -483,8 +480,8 @@ export class EditorScene implements BaseScene {
       body.appendChild(colorRow);
 
       const intLabel = document.createElement("label");
-      intLabel.className = "hint";
-      intLabel.innerHTML = `Emit interval (s): <input type="number" min="1" max="20" step="1" data-interval value="${this.currentInterval}" style="width:48px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;border-radius:4px;padding:2px 4px;" />`;
+      intLabel.className = "hint editor-inline-field";
+      intLabel.innerHTML = `Emit interval (s): <input type="number" min="1" max="20" step="1" data-interval value="${this.currentInterval}" />`;
       const intInp = intLabel.querySelector<HTMLInputElement>("[data-interval]")!;
       intInp.addEventListener("change", () => { this.currentInterval = Math.max(1, Number(intInp.value) || 4); });
       body.appendChild(intLabel);
@@ -493,14 +490,11 @@ export class EditorScene implements BaseScene {
     if (this.tab === "tools") {
       const hint = document.createElement("div");
       hint.className = "hint";
-      hint.textContent = "Tap a node (Switch) or edge (others).";
+      hint.textContent = "Tap an edge to place the tool.";
       body.appendChild(hint);
 
       const cards = this.makeCardGrid([
-        { key: "switch", label: "Switch", active: this.toolKind === "switch", onClick: () => { this.toolKind = "switch"; this.renderPanelBody(); } },
         { key: "barrier", label: "Barrier", active: this.toolKind === "barrier", onClick: () => { this.toolKind = "barrier"; this.renderPanelBody(); } },
-        { key: "speedZone", label: "Speed", active: this.toolKind === "speedZone", onClick: () => { this.toolKind = "speedZone"; this.renderPanelBody(); } },
-        { key: "portal", label: "Portal", active: this.toolKind === "portal", onClick: () => { this.toolKind = "portal"; this.renderPanelBody(); } },
       ]);
       body.appendChild(cards);
     }
@@ -782,11 +776,6 @@ export class EditorScene implements BaseScene {
     }
 
     if (this.tab === "tools") {
-      if (this.toolKind === "switch" && hitNodeId) {
-        this.addSwitchTool(hitNodeId);
-        this.refreshFlow();
-        return;
-      }
       if (hitEdgeId) {
         this.addEdgeTool(hitEdgeId, this.toolKind, edgeHits[0]?.point);
         this.refreshFlow();
@@ -1298,25 +1287,7 @@ export class EditorScene implements BaseScene {
     this.level.spawns = newSpawns;
   }
 
-  private addSwitchTool(nodeId: string) {
-    const spawnNodeIds = new Set(this.level.spawns.map((s) => s.nodeId));
-    const otherEnd = (e: EdgeDef) => (e.a === nodeId ? e.b : e.a);
-    const allIncident = this.level.edges.filter((e) => e.a === nodeId || e.b === nodeId);
-    // Exclude edges that connect this junction to a spawn node — the bus
-    // arrives FROM that side, so a switch arrow pointing back at the spawn
-    // would be a no-op and confuses players.
-    const forwardIncident = allIncident.filter((e) => !spawnNodeIds.has(otherEnd(e)));
-    if (allIncident.length < 2) { alert("Switch needs at least 2 edges at this node"); return; }
-    if (forwardIncident.length < 2) { alert("Switch needs at least 2 forward edges (away from any spawn) at this node"); return; }
-    if (this.level.tools.find((t) => t.type === "switch" && t.nodeId === nodeId)) { alert("Switch already on this node"); return; }
-    const id = `t_${this.level.tools.length + 1}`;
-    const tool: ToolDef = { id, type: "switch", nodeId, config: { options: forwardIncident.map((e) => e.id) } };
-    this.level.tools.push(tool);
-    this.drawTool(tool);
-  }
-
   private addEdgeTool(edgeId: string, type: ToolToolKind, hitPoint?: THREE.Vector3) {
-    if (type === "switch") return;
     if (this.level.tools.find((t) => t.edgeId === edgeId && t.type === type)) return;
     const id = `t_${this.level.tools.length + 1}`;
     const tool: ToolDef = { id, type, edgeId };
@@ -1371,7 +1342,7 @@ export class EditorScene implements BaseScene {
       }
     }
     const colorMap: Record<ToolToolKind, number> = {
-      switch: 0xffe066, barrier: 0xff5b6e, speedZone: 0x74e07c, portal: 0xb586ff,
+      barrier: 0xff5b6e,
     };
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), new THREE.MeshToonMaterial({ color: colorMap[def.type as ToolToolKind] ?? 0xffffff }));
     m.position.copy(pos);
@@ -1480,12 +1451,6 @@ export class EditorScene implements BaseScene {
   private editorPathContext(): PathContext {
     const overrides = new Map<string, string>();
     const exits = new Set(this.level.exits.map((e) => e.nodeId));
-    for (const t of this.level.tools) {
-      if (t.type === "switch" && t.nodeId && t.config) {
-        const opts = (t.config as { options?: string[] }).options ?? [];
-        if (opts[0]) overrides.set(t.nodeId, opts[0]);
-      }
-    }
     return { switchOverrides: overrides, blocked: new Set(), exits };
   }
 
@@ -1550,7 +1515,80 @@ export class EditorScene implements BaseScene {
     document.removeEventListener("keydown", this.handleKeyDown);
     this.clearSelection();
     this.removeTempEdgeLine();
+    this.closeGenerateModal();
     if (this.previewRenderer) { this.previewRenderer.dispose(); this.previewRenderer = null; }
+  }
+
+  // ------------------------------------------------------------------
+  // ✨ Generate-a-level modal
+  // ------------------------------------------------------------------
+  private generateModalEl: HTMLElement | null = null;
+
+  /**
+   * Opens a modal asking the user to pick a difficulty (Easy / Medium /
+   * Difficult / Impossible). Picking one replaces the current draft with a
+   * freshly generated, playable level via {@link generateLevel}.
+   */
+  private openGenerateModal() {
+    this.closeGenerateModal();
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop generate-modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="modal generate-modal" role="dialog" aria-label="Generate a level">
+        <h2>Generate a level</h2>
+        <p>Pick a difficulty — a fresh level will be built for you.</p>
+        <div class="generate-difficulty-grid">
+          <button class="btn generate-diff-btn is-easy"       data-diff="easy">Easy</button>
+          <button class="btn generate-diff-btn is-medium"     data-diff="medium">Medium</button>
+          <button class="btn generate-diff-btn is-difficult"  data-diff="difficult">Difficult</button>
+          <button class="btn generate-diff-btn is-impossible" data-diff="impossible">Impossible</button>
+        </div>
+        <div class="secondary-actions">
+          <button data-act="cancel" type="button">Cancel</button>
+        </div>
+      </div>
+    `;
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) this.closeGenerateModal();
+    });
+    backdrop.querySelector<HTMLButtonElement>("[data-act='cancel']")
+      ?.addEventListener("click", () => this.closeGenerateModal());
+    backdrop.querySelectorAll<HTMLButtonElement>("[data-diff]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const diff = b.dataset.diff as GenDifficulty;
+        this.applyGeneratedLevel(diff);
+        this.closeGenerateModal();
+      });
+    });
+    this.uiRoot.appendChild(backdrop);
+    this.generateModalEl = backdrop;
+  }
+
+  private closeGenerateModal() {
+    if (this.generateModalEl) {
+      this.generateModalEl.remove();
+      this.generateModalEl = null;
+    }
+  }
+
+  /**
+   * Build a level with the given difficulty and load it into the editor.
+   * Reuses {@link clearLevel} + {@link restoreLevel} so all visualisations
+   * (nodes, edges, tools, decorations, flow field) are rebuilt cleanly.
+   */
+  private applyGeneratedLevel(diff: GenDifficulty) {
+    const level = generateLevel(diff);
+    this.clearLevel();
+    // Adopt the generated id/name as the editor's current draft so Test +
+    // Export carry the right metadata. We disable auto-time-limit to keep
+    // the generator's curated value.
+    this.draftId = level.id;
+    this.levelName = level.name;
+    const nameInput = this.panel.querySelector<HTMLInputElement>("[data-name]");
+    if (nameInput) nameInput.value = this.levelName;
+    this.restoreLevel(level);
+    this.autoTimeLimit = false;
+    this.renderLevelSettings();
   }
 
   update(dt: number) {

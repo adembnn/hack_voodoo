@@ -571,19 +571,28 @@
   .timer-ring .timer-text { font-size: 16px; -webkit-text-stroke: 2px var(--ink); }
   .hud-quit { width: 38px; height: 38px; font-size: 18px; }
 
+  /* On phones, lay the action buttons out horizontally along the bottom
+     edge so they don't cover the playfield on the right side. */
   .hud-actions {
-    bottom: max(96px, calc(96px + env(safe-area-inset-bottom)));
-    gap: 8px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 10px;
   }
   .hud-action {
-    width: 76px;
+    width: auto;
+    min-width: 78px;
+    flex: 0 1 96px;
     padding: 6px 8px 7px;
   }
   .hud-action-glyph { font-size: 22px; }
   .hud-action-label { font-size: 10px; letter-spacing: 0.1em; }
   .hud-action-cost { font-size: 11px; }
 
-  .hud-ff-hint { font-size: 11px; bottom: 88px; padding: 4px 12px; }
+  .hud-ff-hint { font-size: 11px; bottom: max(108px, calc(108px + env(safe-area-inset-bottom))); padding: 4px 12px; }
 
   .color-picker { padding: 18px 18px 16px; min-width: 0; max-width: none; width: min(340px, calc(100vw - 32px)); }
   .color-picker-title { font-size: 20px; }
@@ -613,14 +622,15 @@
   .timer-ring svg { width: 50px; height: 50px; }
   .timer-ring .timer-text { font-size: 14px; }
   .hud-quit { width: 34px; height: 34px; font-size: 16px; }
-  .hud-action { width: 64px; padding: 5px 6px 6px; }
+  .hud-action { width: auto; min-width: 64px; flex: 0 1 80px; padding: 5px 6px 6px; }
   .hud-action-glyph { font-size: 18px; }
   .hud-action-label { font-size: 9px; }
   .hud-action-cost { font-size: 10px; }
+  .hud-actions { gap: 6px; }
   .color-picker-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* Landscape on phones — push things tighter against edges */
+/* Landscape on phones — keep the action row at the bottom but compact. */
 @media (max-height: 480px) and (orientation: landscape) {
   .hud-topbar { top: 6px; }
   .hud-coin-block { padding: 4px 10px 4px 6px; }
@@ -628,10 +638,69 @@
   .timer-ring { width: 46px; height: 46px; }
   .timer-ring svg { width: 46px; height: 46px; }
   .timer-ring .timer-text { font-size: 13px; }
-  .hud-actions { bottom: 70px; gap: 6px; }
-  .hud-action { width: 64px; padding: 4px 6px 5px; }
+  .hud-actions {
+    flex-direction: row;
+    justify-content: center;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .hud-action { width: auto; min-width: 60px; flex: 0 1 76px; padding: 4px 6px 5px; }
   .combo { top: 60px; font-size: 36px; }
 }
 
 /* (Legacy) — keep .hud-bottom hidden if any old code references it. */
 .hud-bottom { display: none; }
+
+/* ============================================================
+   TIME'S OUT — full-screen banner shown for ~700 ms when the
+   level timer expires. Mounted into uiRoot by GameScene
+   `triggerTimeOutFail()` then auto-removed before the fail
+   modal opens.
+   ============================================================ */
+.timeout-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000; /* above the canvas, below modals (which sit at 9999) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(255, 60, 71, 0.35) 0%, rgba(0, 0, 0, 0.55) 70%);
+  animation: timeout-flash 700ms ease-out forwards;
+}
+.timeout-overlay-text {
+  font-family: var(--font-display, "Fredoka", system-ui, sans-serif);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: clamp(56px, 14vw, 140px);
+  color: #fff;
+  text-shadow:
+    0 6px 0 #b3232c,
+    0 12px 24px rgba(0, 0, 0, 0.6);
+  -webkit-text-stroke: 4px #2c0d10;
+  paint-order: stroke fill;
+  animation: timeout-pop 700ms cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+  transform-origin: center;
+}
+
+@keyframes timeout-flash {
+  0%   { backdrop-filter: brightness(1);   opacity: 0; }
+  18%  { backdrop-filter: brightness(1.4); opacity: 1; }
+  60%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes timeout-pop {
+  0%   { transform: scale(0.4) rotate(-3deg); opacity: 0; }
+  35%  { transform: scale(1.18) rotate(1deg); opacity: 1; }
+  55%  { transform: scale(0.96) rotate(-0.5deg); }
+  75%  { transform: scale(1.04) rotate(0.5deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeout-overlay,
+  .timeout-overlay-text { animation-duration: 200ms; animation-timing-function: linear; }
+}
