@@ -183,6 +183,41 @@
 .btn-poster.is-disabled,
 .btn-poster:disabled     { opacity: 0.5; pointer-events: none; }
 
+/* Stacked button content (main label + soft sub-label).
+   Override the default inline-flex row so the two spans land on separate
+   lines, and reset the heavy stroke / text-shadow on the sub-label so it
+   reads like a calm tagline instead of chunky display type. */
+.btn-poster.is-stack {
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.05;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.btn-poster.is-stack .btn-main {
+  display: block;
+  letter-spacing: 0.02em;
+}
+.btn-poster.is-stack .btn-sub {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  color: rgba(255, 255, 255, 0.95);
+  opacity: 0.92;
+  margin-top: 2px;
+}
+/* The yellow "warn" button uses dark ink for the main label, so the sub-label
+   must follow suit instead of going invisible white-on-yellow. */
+.btn-poster.is-warn.is-stack .btn-sub {
+  color: var(--ink);
+  opacity: 0.78;
+}
+
 /* Make sure legacy .btn callers don't break — generic chunky fallback */
 .btn {
   font-family: var(--font-display);
@@ -656,12 +691,15 @@
 .modal h2 {
   font-family: var(--font-display);
   margin: 0;
-  font-size: 40px;
+  font-size: clamp(28px, 8.5vw, 40px);
   color: #fff;
-  -webkit-text-stroke: 5px var(--ink);
+  -webkit-text-stroke: 4px var(--ink);
   paint-order: stroke fill;
-  text-shadow: 0 5px 0 var(--ink);
-  line-height: 1;
+  text-shadow: 0 4px 0 var(--ink);
+  line-height: 1.05;
+  text-wrap: balance;
+  word-break: keep-all;
+  hyphens: manual;
 }
 
 .modal h2.is-success { -webkit-text-fill-color: var(--green); }

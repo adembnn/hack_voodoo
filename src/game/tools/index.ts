@@ -8,6 +8,7 @@ import { SpeedZoneTool } from "./SpeedZoneTool";
 import { MagnetTool } from "./MagnetTool";
 import { HoleTool } from "./HoleTool";
 import { UturnTool } from "./UturnTool";
+import { SwitchTool } from "./SwitchTool";
 import type { Tool } from "./Tool";
 
 export type { Tool } from "./Tool";
@@ -22,6 +23,9 @@ export function makeTool(def: ToolDef, assets: AssetLoader, parent: THREE.Object
     case "magnet": return new MagnetTool(def, assets, parent, pos);
     case "hole": return new HoleTool(def, assets, parent, pos);
     case "uturn": return new UturnTool(def, assets, parent, edgeAnchor(def, graph) ?? pos);
+    // Switch is anchored on its junction `nodeId`. resolvePosition() already
+    // handles that fallback. The graph is needed to compute per-option yaws.
+    case "switch": return new SwitchTool(def, parent, pos, graph);
     default: return undefined;
   }
 }

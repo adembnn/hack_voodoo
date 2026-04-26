@@ -29,16 +29,23 @@
     { "nodeId": "spawn", "startEdge": "e_in", "busColor": "blue",   "at": 8, "interval": 9, "speed": 2.5, "capacity": 4 }
   ],
   "stations": [
-    { "nodeId": "stYel",   "emitEdge": "e_top_in", "color": "yellow", "emitInterval": 4, "maxPickups": 3 },
-    { "nodeId": "stGreen", "emitEdge": "e_mid_in", "color": "green",  "emitInterval": 4, "maxPickups": 3 },
-    { "nodeId": "stBlue",  "emitEdge": "e_bot_in", "color": "blue",   "emitInterval": 4, "maxPickups": 3 }
+    { "nodeId": "stYel",   "emitEdge": "e_top_in", "color": "yellow", "emitInterval": 6.5, "capacity": 6 },
+    { "nodeId": "stGreen", "emitEdge": "e_mid_in", "color": "green",  "emitInterval": 6.5, "capacity": 6 },
+    { "nodeId": "stBlue",  "emitEdge": "e_bot_in", "color": "blue",   "emitInterval": 6.5, "capacity": 6 }
   ],
   "exits": [
     { "nodeId": "exit" }
   ],
   "tools": [
-    { "id": "br_mid", "type": "barrier", "edgeId": "e_mid_in", "config": { "t": 0.5 } },
-    { "id": "br_top", "type": "barrier", "edgeId": "e_top_in", "config": { "t": 0.5 } }
+    {
+      "id": "sw_jL",
+      "type": "switch",
+      "nodeId": "jL",
+      "config": {
+        "options": ["e_top_in", "e_mid_in", "e_bot_in"],
+        "initial": 1
+      }
+    }
   ],
   "objectives": [
     { "type": "delivery", "target": 16 }
@@ -54,8 +61,8 @@
     { "id": "tree_8", "type": "tree", "x": -1.8, "z":  1.4 }
   ],
   "hints": [
-    "Three colors, three stops — the bus always picks the SHORTEST open road.",
-    "Default = green (middle, shortest). Close the green barrier to send the bus to YELLOW.",
-    "Close BOTH barriers (green + yellow) to push the bus all the way down to BLUE."
+    "Three stops, one rail switch — tap to cycle YELLOW → GREEN → BLUE.",
+    "The arrow on the ground always shows where the next bus will go.",
+    "Plan the next tap BEFORE the bus reaches the junction."
   ]
 }

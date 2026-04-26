@@ -239,13 +239,114 @@ export function playToolPlace() {
 }
 
 // ---------------------------------------------------------------------------
-//  Time's Out — descending "doo-WAH" game-over stinger
+//  Station alert — single-shot warning when a station crosses ~80% load
 // ---------------------------------------------------------------------------
 
 /**
- * Fired at the exact moment the timer is declared out (before the modal
- * pops). Two-note descending sweep on a sawtooth → reads instantly as
- * "bad news" without being abrasive.
+ * Short rising-pitch beep meant to be played ONCE when a station first
+ * crosses the alert threshold of its queue capacity. Designed to cut
+ * through pickup/delivery chimes — bright, slightly metallic, non-musical
+ * so it reads as "warning" rather than "reward".
+ */
+export function playStationAlert() {
+  const ac = ctx();
+  if (!ac) return;
+  const sfx = getSfxVolume();
+  if (sfx <= 0) return;
+  const v = 0.45 * sfx;
+
+  const t0 = ac.currentTime;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = "square";
+  // Quick rising bleep 660 → 990 over 110 ms.
+  osc.frequency.setValueAtTime(660, t0);
+  osc.frequency.exponentialRampToValueAtTime(990, t0 + 0.11);
+
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(v, t0 + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.13);
+
+  // Mellow the square's harshness.
+  const lp = ac.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 2400;
+
+  osc.connect(lp).connect(gain).connect(ac.destination);
+  osc.start(t0);
+  osc.stop(t0 + 0.16);
+}
+
+// ---------------------------------------------------------------------------
+//  Station overflow — game-over stinger when a station saturates
+// ---------------------------------------------------------------------------
+
+/**
+ * Two-note descending wail with a noisy growl underneath. Drama-heavy:
+ * fired at the exact frame the saturation grace window expires, before
+ * the fail modal pops. Distinct from `playTimeUp()` (now removed in code
+ * paths) so the player learns the station-overload audio cue.
+ */
+export function playStationOverflow() {
+  const ac = ctx();
+  if (!ac) return;
+  const sfx = getSfxVolume();
+  if (sfx <= 0) return;
+  const v = 0.65 * sfx;
+
+  const t0 = ac.currentTime;
+
+  // Voice 1 — sawtooth wail descending 660 → 220 over 700 ms.
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(660, t0);
+  osc.frequency.exponentialRampToValueAtTime(330, t0 + 0.30);
+  osc.frequency.exponentialRampToValueAtTime(220, t0 + 0.70);
+
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(v, t0 + 0.02);
+  gain.gain.setValueAtTime(v, t0 + 0.55);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.80);
+
+  const lp = ac.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 1600;
+  lp.Q.value = 0.7;
+
+  osc.connect(lp).connect(gain).connect(ac.destination);
+  osc.start(t0);
+  osc.stop(t0 + 0.85);
+
+  // Voice 2 — short noise growl underneath for "warning klaxon" feel.
+  const bufLen = Math.floor(ac.sampleRate * 0.40);
+  const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) {
+    const decay = Math.pow(1 - i / bufLen, 2);
+    data[i] = (Math.random() * 2 - 1) * decay;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const bp = ac.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 280;
+  bp.Q.value = 1.4;
+  const ng = ac.createGain();
+  ng.gain.setValueAtTime(v * 0.7, t0);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.40);
+  src.connect(bp).connect(ng).connect(ac.destination);
+  src.start(t0);
+}
+
+// ---------------------------------------------------------------------------
+//  Time's Out — descending "doo-WAH" game-over stinger (legacy)
+// ---------------------------------------------------------------------------
+
+/**
+ * @deprecated The timer-based fail mode has been removed in favour of
+ * station saturation (`playStationOverflow()`). This export is kept for
+ * backwards compatibility with any external code that still imports it.
  */
 export function playTimeUp() {
   const ac = ctx();

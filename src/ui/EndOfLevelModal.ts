@@ -157,12 +157,13 @@ export class EndOfLevelModal {
       ? `<button class="btn-poster is-primary is-xl is-block" data-next>
            NEXT <span style="font-size:0.8em">▶</span>
          </button>`
-      : `<button class="btn-poster is-warn is-xl is-block" data-retry-for-stars>
-           ↻ RETRY FOR ★★
+      : `<button class="btn-poster is-warn is-xl is-block is-stack" data-retry-for-stars>
+           <span class="btn-main">↻ RETRY</span>
+           <span class="btn-sub">Earn ★★ to unlock next level</span>
          </button>`;
-    const lockNotice = hasUnlock
-      ? ""
-      : `<p class="eol-lock-note">Earn <strong>★★</strong> on this level to unlock the next one.</p>`;
+    // The stacked retry button already explains the goal, so the extra
+    // lock-notice paragraph is redundant when the player has 0–1 stars.
+    const lockNotice = "";
 
     return `
       <div class="modal eol-win">
@@ -269,11 +270,9 @@ export class EndOfLevelModal {
         <p>You delivered ${p.delivered} passenger${p.delivered === 1 ? "" : "s"}. One more try?</p>
         <div class="actions">
           ${showLastChance ? `
-            <button class="btn-poster is-pink is-xl is-block is-bouncy" data-last-chance>
-              💖 LAST CHANCE
-              <span style="display:block;font-size:0.55em;letter-spacing:0.18em;opacity:0.92;margin-top:4px;">
-                −1 ❤ · resume with bonus bus
-              </span>
+            <button class="btn-poster is-pink is-xl is-block is-bouncy is-stack" data-last-chance>
+              <span class="btn-main">💖 Last Chance</span>
+              <span class="btn-sub">−1 ❤ · resume with a bonus bus</span>
             </button>
           ` : ""}
           <button class="btn-poster ${showLastChance ? "is-secondary" : "is-primary is-bouncy"} is-xl is-block" data-retry>

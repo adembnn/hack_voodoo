@@ -12,6 +12,7 @@ import { BarrierTool } from "../game/tools/BarrierTool";
 import { SpeedZoneTool } from "../game/tools/SpeedZoneTool";
 import { PortalTool } from "../game/tools/PortalTool";
 import { UturnTool } from "../game/tools/UturnTool";
+import { SwitchTool } from "../game/tools/SwitchTool";
 import { Pathfinder, type PathContext } from "../game/Pathfinder";
 import { FlowField } from "../game/FlowField";
 import { setupToonLighting } from "../game/fx/ToonLights";
@@ -23,13 +24,15 @@ import {
   playDeliverDing,
   playUturnSwoosh,
   playToolPlace,
-  playTimeUp,
+  playStationAlert,
+  playStationOverflow,
 } from "../game/fx/SoundFx";
 import { ScoreTracker } from "../game/Score";
 import { busTypeOf } from "../game/BusTypes";
 import { GameState } from "../game/GameState";
 import { DailyChallenge } from "../game/DailyChallenge";
 import { EndOfLevelModal } from "../ui/EndOfLevelModal";
+import { TutorialHand } from "../game/fx/TutorialHand";
 import { clickSound } from "../ui/microPress";
 
 interface PendingSpawn extends SpawnDef { nextAt: number; blockedFor: number; }
@@ -57,18 +60,31 @@ const PICKUP_DIST = 0.45;
 // explicit `capacity` override. The "basic" bus type is the source of truth.
 const BUS_CAPACITY_DEFAULT = busTypeOf("basic").capacity;
 const SEAT_BOOST_COST = 10_000;
+/**
+ * Per-station saturation grace window (seconds). Once a station's queue is at
+ * or above its `capacity`, the player has this many seconds to clear at least
+ * one stickman (typically by routing a matching-colour bus through it). If the
+ * window expires the run fails with "Station saturée !".
+ *
+ * 1.5 s is a deliberate compromise: tense enough that letting a colour go
+ * un-picked-up is a real cost, generous enough that a bus already on the way
+ * can usually save the day.
+ */
+const STATION_OVERFLOW_GRACE = 1.5;
 
 /**
  * Compact serialisation of the in-progress run, captured the moment a fail
  * fires (`endLevel(false)`). Used by the Last-Chance flow so the player can
  * spend a heart to resume the same level with a bonus bus and the score /
- * timer / seat-boost they had earned. Lives in memory only — survives the
- * GameScene → MainMenu round-trip but is wiped on win, quit, or page reload.
+ * seat-boost they had earned. Lives in memory only — survives the GameScene
+ * → MainMenu round-trip but is wiped on win, quit, or page reload.
+ *
+ * Note: `timeLeft` is no longer captured because the session timer was
+ * retired in favour of station-saturation game-over.
  */
 export interface RunSnapshot {
   levelId: string;
   sessionLevel: boolean;
-  timeLeft: number;
   scoreState: {
     score: number;
     combo: number;
@@ -103,19 +119,17 @@ export class GameScene implements BaseScene {
   private exits = new Set<string>();
   private exitMarkers: THREE.Object3D[] = [];
   private tools = new Map<string, Tool>();
+  /**
+   * First-run pointer hint shown above the switch on level_001 only. Created
+   * after `spawnTools()` once we know the switch's world position; dismissed
+   * the first time the player taps any tool, and torn down on scene exit.
+   */
+  private tutorialHand: TutorialHand | null = null;
   private spawns: PendingSpawn[] = [];
   private elapsed = 0;
   private firstPickupSpawned = false;
-  private timeLeft = 0;
-  /**
-   * Counts seconds spent past `timeLeft <= 0` while at least one bus was still
-   * delivering. Bounded at 3 s — beyond that we ALWAYS fail the run regardless
-   * of in-flight buses, so a stuck bus carrying passengers can no longer hide
-   * a timeout indefinitely.
-   */
-  private timeOutGrace = 0;
-  /** True once the TIME'S OUT banner is on screen, so we don't double-fire. */
-  private timeoutBannerShown = false;
+  /** True once the SATURATION fail banner is on screen, so we don't double-fire. */
+  private overflowBannerShown = false;
   private score = new ScoreTracker();
   private burst!: ParticleBurst;
   private flow = new FlowField();
@@ -231,17 +245,24 @@ export class GameScene implements BaseScene {
       return;
     }
     this.level = level;
-    this.timeLeft = level.timeLimit;
 
     const graph = PathGraph.fromLevel(level);
     this.graph = graph;
     this.computeBidirectionalEdges();
     this.drawTrack();
-    this.flow.build(graph, this.scene);
+    // Flow chevrons on the ground used to hint direction, but the switch tools
+    // now show direction explicitly via their on-disc chevron, so the moving
+    // arrows just clutter the playfield. We keep the FlowField object alive
+    // (its setActive/resetActive/update calls are no-ops on an empty edge map)
+    // so the rest of the routing code doesn't need to branch — we just don't
+    // build any visuals here. Editor preview still calls build() to help
+    // designers debug routing.
+    // this.flow.build(graph, this.scene);
     this.spawnExits();
     this.spawnStations();
     this.spawnTools();
     this.spawnDecorations(level);
+    this.maybeSpawnTutorialHand();
     if (level.stations.length === 0) this.firstPickupSpawned = true;
     this.spawns = level.spawns.map((s) => ({ ...s, nextAt: s.at, blockedFor: 0 }));
     this.busesSpawnedCount = 0;
@@ -417,6 +438,13 @@ export class GameScene implements BaseScene {
       const s = new Station(def, node.pos3, this.scene, this.ctxRef.assets, () =>
         this.score.pickupSpawned(),
       );
+      // Latched alert hook — fired once the queue first crosses 80% of
+      // capacity. We chain in a small audio cue so the player can react
+      // before the saturation grace window starts.
+      s.onAlert = () => {
+        if (this.over) return;
+        playStationAlert();
+      };
       popIn(s.obj);
       this.stations.set(def.nodeId, s);
     }
@@ -512,6 +540,39 @@ export class GameScene implements BaseScene {
   }
 
   /**
+   * Show a "tap here" pointing-finger cue above the first switch tool of
+   * level_001 only — acts as the very-first-time tutorial. The hand is
+   * dismissed the first time the player taps any tool (see `handlePointer`)
+   * and never reappears on subsequent runs of the same level. We
+   * deliberately scope it to level 1 so later levels stay clean.
+   */
+  private maybeSpawnTutorialHand() {
+    if (this.tutorialHand) return; // already created (e.g. mid-resume)
+    if (this.levelId !== "level_001") return;
+    if (!this.level) return;
+    // Find the first switch tool — there's exactly one on level_001 but
+    // we keep the lookup generic so we can reuse the cue on other tutorial
+    // levels later if needed.
+    const switchDef = this.level.tools.find((t) => t.type === "switch");
+    if (!switchDef) return;
+    // Resolve a world-space anchor: prefer the live tool object's position
+    // (already accounts for any per-tool offset), else fall back to the
+    // bound junction node, else the explicit pos in the tool def.
+    const tool = this.tools.get(switchDef.id);
+    let anchor: THREE.Vector3 | null = null;
+    if (tool) {
+      anchor = tool.obj.position.clone();
+    } else if (switchDef.nodeId && this.level) {
+      const node = this.level.nodes.find((n) => n.id === switchDef.nodeId);
+      if (node) anchor = new THREE.Vector3(node.pos.x, 0, node.pos.y);
+    } else if (switchDef.pos) {
+      anchor = new THREE.Vector3(switchDef.pos.x, 0, switchDef.pos.y);
+    }
+    if (!anchor) return;
+    this.tutorialHand = new TutorialHand(this.scene, anchor);
+  }
+
+  /**
    * Decorations are world-space props (currently only trees) authored in the
    * level JSON. They have zero gameplay impact — purely there to enrich the
    * 3D scene. Each decoration is cloned from the shared `env_tree` asset and
@@ -562,6 +623,13 @@ export class GameScene implements BaseScene {
     const blocked = new Set<string>();
     for (const t of this.tools.values()) {
       if (t instanceof BarrierTool && t.isBlocked() && t.def.edgeId) blocked.add(t.def.edgeId);
+      // Switch tools: declare the active outgoing edge for their junction
+      // node. Pathfinder.nextEdge consults `switchOverrides[nodeId]` BEFORE
+      // running its shortest-path heuristic, so this directly steers buses.
+      if (t instanceof SwitchTool && t.def.nodeId) {
+        const active = t.activeEdgeId();
+        if (active) overrides.set(t.def.nodeId, active);
+      }
     }
     return { switchOverrides: overrides, blocked, exits: this.exits };
   }
@@ -601,7 +669,6 @@ export class GameScene implements BaseScene {
   }
 
   private buildHUD() {
-    const totalTime = this.level?.timeLimit ?? this.timeLeft;
     const root = document.createElement("div");
     root.className = "hud hud-poster";
     root.innerHTML = `
@@ -616,15 +683,7 @@ export class GameScene implements BaseScene {
           <div class="hud-queue" data-queue></div>
         </div>
 
-        <div class="hud-time-wrap">
-          <div class="timer-ring" data-timer>
-            <svg width="64" height="64" viewBox="0 0 64 64">
-              <circle class="ring-track" cx="32" cy="32" r="27"></circle>
-              <circle class="ring-progress" cx="32" cy="32" r="27"
-                stroke-dasharray="169.65" stroke-dashoffset="0"></circle>
-            </svg>
-            <span class="timer-text" data-time>${Math.ceil(this.timeLeft)}</span>
-          </div>
+        <div class="hud-controls-wrap">
           <button class="icon-btn is-sm is-ghost hud-quit hud-pause" data-pause-open title="Pause">⏸</button>
           <button class="icon-btn is-sm is-ghost hud-quit" data-go="${this.sessionLevel ? "editor" : "menu"}" title="Quit">×</button>
         </div>
@@ -639,11 +698,6 @@ export class GameScene implements BaseScene {
           <span class="hud-action-glyph">🚌</span>
           <span class="hud-action-label">SPAWN</span>
           <span class="hud-action-cost">−${this.spawnBusCost}🚌</span>
-        </button>
-        <button class="hud-action" data-action="barrier">
-          <span class="hud-action-glyph">🚧</span>
-          <span class="hud-action-label">BARRIER</span>
-          <span class="hud-action-cost">−${this.barrierCost}🚌</span>
         </button>
         <button class="hud-action" data-action="seat-boost">
           <span class="hud-action-glyph">💺</span>
@@ -661,9 +715,6 @@ export class GameScene implements BaseScene {
     this.banner = root.querySelector<HTMLDivElement>("[data-banner]")!;
     this.ffIndicator = root.querySelector<HTMLDivElement>("[data-ff-hint]");
     this.lastDisplayedCurrency = GameState.currency;
-
-    // Track total time so the ring can render proportional progress.
-    root.dataset.totalTime = String(totalTime);
 
     root.querySelector<HTMLButtonElement>("[data-go]")?.addEventListener("click", (e) => {
       const target = (e.currentTarget as HTMLButtonElement).dataset.go;
@@ -694,11 +745,8 @@ export class GameScene implements BaseScene {
 
   private refreshHUD() {
     const coinEl = this.hud.querySelector<HTMLSpanElement>("[data-coin]");
-    const timeEl  = this.hud.querySelector<HTMLSpanElement>("[data-time]");
     const queueEl = this.hud.querySelector<HTMLDivElement>("[data-queue]");
     const comboEl = this.hud.querySelector<HTMLDivElement>("[data-combo]");
-    const ringWrap = this.hud.querySelector<HTMLDivElement>("[data-timer]");
-    const ringProgress = ringWrap?.querySelector<SVGCircleElement>(".ring-progress");
 
     if (coinEl) {
       const cur = GameState.currency;
@@ -723,16 +771,6 @@ export class GameScene implements BaseScene {
       btn.classList.toggle("is-disabled", cur < cost);
       btn.classList.toggle("is-armed", action === "barrier" && this.mode === "barrier-place");
     });
-
-    if (timeEl) timeEl.textContent = String(Math.max(0, Math.ceil(this.timeLeft)));
-    if (ringWrap && ringProgress) {
-      const totalTime = parseFloat(this.hud.dataset.totalTime ?? "60");
-      const ratio = Math.max(0, Math.min(1, this.timeLeft / totalTime));
-      const circumference = 2 * Math.PI * 27;
-      ringProgress.setAttribute("stroke-dashoffset", String(circumference * (1 - ratio)));
-      ringWrap.classList.toggle("is-warn", this.timeLeft < 20 && this.timeLeft >= 10);
-      ringWrap.classList.toggle("is-bad",  this.timeLeft < 10);
-    }
 
     if (queueEl) {
       const upcoming = this.spawns.filter((s) => this.elapsed < s.nextAt).slice(0, 8);
@@ -825,6 +863,8 @@ export class GameScene implements BaseScene {
       this.flashTool(tool.obj);
       this.ctxRef.shake.add(0.06);
       this.recomputeFlow();
+      // First successful tool tap clears the level_001 tutorial hint.
+      this.tutorialHand?.dismiss();
       return;
     }
     // No tool was clicked — fall through to a bus-nudge: tapping a bus
@@ -1022,7 +1062,6 @@ export class GameScene implements BaseScene {
     const dtScaled = dt * this.fastForward;
 
     this.elapsed += dtScaled;
-    this.timeLeft = Math.max(0, this.timeLeft - dtScaled);
     if (this.comboBannerTimer > 0) this.comboBannerTimer = Math.max(0, this.comboBannerTimer - dt);
     // Decay per-bus nudge cooldowns (set in `nudgeBus`).
     for (const [busId, t] of this.busNudgeCooldowns) {
@@ -1092,6 +1131,13 @@ export class GameScene implements BaseScene {
     this.score.update(dtScaled);
 
     for (const tool of this.tools.values()) tool.update?.(dtScaled);
+
+    // Tutorial pointer hand (level_001 only). Uses unscaled `dt` so the
+    // animation reads the same regardless of fast-forward.
+    if (this.tutorialHand) {
+      this.tutorialHand.update(dt);
+      if (this.tutorialHand.done) this.tutorialHand = null;
+    }
 
     // Apply the (already-computed) emission cap to every station.
     for (const station of this.stations.values()) {
@@ -1172,31 +1218,17 @@ export class GameScene implements BaseScene {
       }
     }
 
-    // ---- timer expiry ---------------------------------------------
-    // Don't fail the run while a bus is still committed to a delivery —
-    // either currently carrying passengers OR sliding off through an exit.
-    // Those buses WILL resolve in the next handful of seconds; failing now
-    // would steal a victory the player has already earned. Empty roving
-    // buses (no passengers) don't qualify for grace: at this point no new
-    // stickmen will appear that they could realistically reach in time.
-    if (this.timeLeft <= 0) {
-      const stillDelivering =
-        this.exitingBuses.length > 0 ||
-        this.buses.some((b) => b.passengers.length > 0);
-      // Bus-still-delivering grace is BOUNDED: we give committed deliveries
-      // up to 3 s to land after the clock expires. Past that, fail no matter
-      // what (a stuck bus carrying passengers could otherwise hang the timer
-      // forever — most common when a U-turn loop or barrier traps the bus).
-      if (stillDelivering && this.timeOutGrace < 3) {
-        this.timeOutGrace += dtScaled;
-      } else {
-        // Timer expiry is a hard fail — the player ran out of time. The star
-        // system still applies to the OTHER end conditions (fleet exhausted
-        // mid-level, see the block above), but a clock that hits zero is the
-        // canonical "Game Over" trigger and should always show the fail modal.
-        // Note: `delivered >= target` is handled live in handleNodeArrival(),
-        // so by the time we get here the player has NOT met the target.
-        this.triggerTimeOutFail();
+    // ---- station-saturation game-over -----------------------------
+    // Each station tracks its own `overflowTimer` (incremented in Station.update()
+    // every frame the queue is at-or-above capacity, reset to 0 when a pickup is
+    // taken). When ANY station's timer crosses STATION_OVERFLOW_GRACE we trigger
+    // the canonical fail flow. The grace window gives a passing bus a final
+    // chance to relieve the queue, which keeps the mechanic tense without being
+    // a one-frame death sentence.
+    for (const st of this.stations.values()) {
+      if (st.overflowTimer >= STATION_OVERFLOW_GRACE) {
+        this.triggerStationOverflowFail(st);
+        return;
       }
     }
   }
@@ -1928,10 +1960,12 @@ export class GameScene implements BaseScene {
       }
 
       // ---- Clutch save detection ---------------------------------
-      // A delivery counts as "clutch" when the player saves the run with
-      // little time left. Doubles the gold popup and fires a celebratory
-      // banner — turns near-defeats into the most rewarding moments.
-      const isClutch = delivered > 0 && this.timeLeft > 0 && this.timeLeft < 8;
+      // A delivery counts as "clutch" when the bus relieves a station that
+      // had already crossed the saturation alert threshold (≥ 80% capacity).
+      // Doubles the gold popup and fires a celebratory banner — preserves
+      // the dramatic rescue moment now that the timer fail-mode is gone.
+      const stationsHot = [...this.stations.values()].some((s) => s.fillRatio() >= 0.8);
+      const isClutch = delivered > 0 && stationsHot;
       const goldenColor = isClutch ? 0xffd54f : COLOR_HEX[bus.color];
       this.burst.emit(bus.obj.position, goldenColor, 14 + delivered * 4 + (isClutch ? 18 : 0));
       this.ctxRef.shake.add(0.18 + delivered * 0.04 + (isClutch ? 0.2 : 0));
@@ -2074,7 +2108,6 @@ export class GameScene implements BaseScene {
     return {
       levelId: this.levelId,
       sessionLevel: this.sessionLevel,
-      timeLeft: this.timeLeft,
       scoreState: { ...this.score.state },
       bonusCoins: this.bonusCoins,
       busesSpawnedCount: this.busesSpawnedCount,
@@ -2088,15 +2121,16 @@ export class GameScene implements BaseScene {
 
   /**
    * Re-applied after the level loads on Last-Chance reentry. Restores the
-   * timer, score progress, seat boost, and quota counters. Then drops a
-   * free **bonus bus** (capacity ×2) onto the first available spawn.
+   * score progress, seat boost, and quota counters. Then drops a free
+   * **bonus bus** (capacity ×2) onto the first available spawn. Stations
+   * are rebuilt from scratch with empty queues by the standard enter()
+   * path, so the player starts the rescue with no saturation pressure —
+   * which is the whole point of Last Chance.
    */
   private applyResumeSnapshot(snap: RunSnapshot) {
     if (!this.level) return;
     // Score progress
     this.score.state = { ...snap.scoreState };
-    // Timer: restore at least 30 s of grace so the player has a real shot.
-    this.timeLeft = Math.max(snap.timeLeft, 30);
     // In-run economy
     this.bonusCoins = snap.bonusCoins;
     this.seatBoost = snap.seatBoost;
@@ -2192,42 +2226,52 @@ export class GameScene implements BaseScene {
   // ============================================================
 
   /**
-   * Two-step time-out flow:
-   *   1. Drop a full-screen "TIME'S OUT" banner with a hard shake + audio
-   *      stinger so the player feels the moment.
-   *   2. After 700 ms, call `endLevel(false, "Time's Out")` which mounts
-   *      the standard fail modal (Last Chance / Retry / Menu).
+   * Two-step station-saturation fail flow:
+   *   1. Drop a full-screen "STATION SATURÉE !" banner with a hard shake +
+   *      audio stinger so the player feels the moment.
+   *   2. After 700 ms, call `endLevel(false, "Station saturée !")` which
+   *      mounts the standard fail modal (Last Chance / Retry / Menu).
    *
-   * Idempotent: subsequent calls bail via `timeoutBannerShown`, so a stuck
-   * bus that meanders past the 3 s grace window can't double-trigger.
+   * Idempotent: subsequent calls bail via `overflowBannerShown`, so a
+   * second station that overflows in the same frame can't double-trigger.
    */
-  private triggerTimeOutFail() {
-    if (this.timeoutBannerShown || this.over) {
-      // Even if the banner already played, we still need to ensure the
-      // modal eventually fires. (Belt-and-braces: in practice the 700 ms
-      // setTimeout below always reaches endLevel().)
-      if (!this.over) this.endLevel(false, "Time's Out");
+  private triggerStationOverflowFail(station: Station) {
+    if (this.overflowBannerShown || this.over) {
+      if (!this.over) this.endLevel(false, "Station saturée\u00A0!");
       return;
     }
-    this.timeoutBannerShown = true;
+    this.overflowBannerShown = true;
 
-    // Audio + camera kick first — feels more like a real "buzzer" event.
-    playTimeUp();
+    // Audio + camera kick first — feels more like a real "klaxon" event.
+    playStationOverflow();
     this.ctxRef.shake.add(0.5);
+
+    // A bright burst of the station's colour at the offending stop so the
+    // player's eye is drawn to which queue overflowed (helpful in busy
+    // multi-station levels).
+    this.burst.emit(
+      station.obj.position.clone().add(new THREE.Vector3(0, 0.6, 0)),
+      COLOR_HEX[station.color],
+      24,
+    );
+    // Re-use the "popText" channel for an in-world cue too.
+    this.popText(
+      station.obj.position.clone().add(new THREE.Vector3(0, 0.9, 0)),
+      "OVERLOAD",
+      "#ff3c47",
+    );
 
     // Mount the overlay. Pure DOM (no React/Three) so it survives even if
     // the canvas is lagging. CSS handles the pulse animation.
     const overlay = document.createElement("div");
-    overlay.className = "timeout-overlay";
-    overlay.innerHTML = `<span class="timeout-overlay-text">TIME'S OUT</span>`;
+    overlay.className = "saturation-overlay";
+    overlay.innerHTML = `<span class="saturation-overlay-text">STATION SATURÉE !</span>`;
     this.uiRoot.appendChild(overlay);
 
-    // After the banner peaks, hand off to the standard fail modal. Using a
-    // setTimeout (not an rAF chain) makes the pacing deterministic regardless
-    // of frame drops — important on slow phones.
+    // After the banner peaks, hand off to the standard fail modal.
     window.setTimeout(() => {
       overlay.remove();
-      if (!this.over) this.endLevel(false, "Time's Out");
+      if (!this.over) this.endLevel(false, "Station saturée\u00A0!");
     }, 700);
   }
 
@@ -2368,6 +2412,8 @@ export class GameScene implements BaseScene {
     this.exitingBuses.length = 0;
     for (const s of this.stations.values()) s.destroy();
     for (const tool of this.tools.values()) tool.destroy();
+    this.tutorialHand?.destroy();
+    this.tutorialHand = null;
     for (const m of this.exitMarkers) m.parent?.remove(m);
     for (const a of this.boardingAnims) a.obj.parent?.remove(a.obj);
     for (const sp of this.seatedPassengers) sp.obj.parent?.remove(sp.obj);

@@ -40,6 +40,15 @@ export interface StationDef {
   color: ColorKey;
   emitInterval: number;
   emitOffset?: number;
+  /**
+   * Hard-cap on the number of stickmen that can wait at this station.
+   * Once the queue reaches `capacity`, the saturation timer starts ticking
+   * and the run fails after the grace window unless a bus picks one up.
+   * `maxPickups` is a deprecated alias kept for backwards compatibility
+   * with existing level JSON files.
+   */
+  capacity?: number;
+  /** @deprecated Use `capacity`. Kept as alias for legacy levels. */
   maxPickups?: number;
 }
 
@@ -49,12 +58,23 @@ export interface ExitDef {
 
 export interface ToolDef {
   id: string;
-  type: "portal" | "barrier" | "speedZone" | "magnet" | "hole" | "uturn";
+  type: "portal" | "barrier" | "speedZone" | "magnet" | "hole" | "uturn" | "switch";
   pos?: Vec2;
   edgeId?: string;
+  /**
+   * For `switch` tools, this is the junction node the switch sits on.
+   * The bus's outgoing edge at that node is dictated by the switch state.
+   */
   nodeId?: string;
   state?: Record<string, unknown>;
   pairId?: string;
+  /**
+   * Tool-specific config blob. For `switch`:
+   *   {
+   *     options: string[]   // ordered outgoing edge IDs the switch cycles through
+   *     initial?: number    // 0-based index of the option active on level start
+   *   }
+   */
   config?: Record<string, unknown>;
 }
 
@@ -69,6 +89,12 @@ export interface LevelDef {
   name: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
   par: number;
+  /**
+   * @deprecated Kept for editor compatibility only. The runtime no longer
+   * uses a session timer — game-over is now driven by station saturation
+   * (see `StationDef.capacity`). Existing JSON files may still ship this
+   * field; new levels can omit it.
+   */
   timeLimit: number;
   nodes: NodeDef[];
   edges: EdgeDef[];

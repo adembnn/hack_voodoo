@@ -25,14 +25,22 @@
     { "nodeId": "spawn", "startEdge": "e_in", "busColor": "blue", "at": 8, "interval": 8, "speed": 2.4 }
   ],
   "stations": [
-    { "nodeId": "stRed",  "emitEdge": "e_top_in", "color": "red",  "emitInterval": 1.6, "maxPickups": 3 },
-    { "nodeId": "stBlue", "emitEdge": "e_bot_in", "color": "blue", "emitInterval": 1.6, "maxPickups": 3 }
+    { "nodeId": "stRed",  "emitEdge": "e_top_in", "color": "red",  "emitInterval": 4.5, "capacity": 4 },
+    { "nodeId": "stBlue", "emitEdge": "e_bot_in", "color": "blue", "emitInterval": 4.5, "capacity": 4 }
   ],
   "exits": [
     { "nodeId": "exit" }
   ],
   "tools": [
-    { "id": "br_top", "type": "barrier", "edgeId": "e_top_in", "config": { "t": 0.5 } }
+    {
+      "id": "sw_j1",
+      "type": "switch",
+      "nodeId": "j1",
+      "config": {
+        "options": ["e_top_in", "e_bot_in"],
+        "initial": 0
+      }
+    }
   ],
   "objectives": [
     { "type": "delivery", "target": 8 }
@@ -46,8 +54,8 @@
     { "id": "tree_6", "type": "tree", "x":  0, "z":  3.6 }
   ],
   "hints": [
-    "No more switches — use the barrier to BLOCK a road.",
-    "Red bus arrives first: leave the barrier OPEN, it goes straight to the red stop.",
-    "When the blue bus is coming, CLOSE the top barrier so it gets diverted to the blue stop."
+    "Tap the rail switch to flip the bus's path — like a real train aiguillage.",
+    "Red bus arrives first: switch points to the RED stop (top).",
+    "Blue bus next? Tap the switch BEFORE it reaches the junction to send it to BLUE."
   ]
 }

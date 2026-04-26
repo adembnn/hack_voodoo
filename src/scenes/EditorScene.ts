@@ -1081,15 +1081,19 @@ export class EditorScene implements BaseScene {
       onChange: (v) => { def.emitInterval = Math.max(0.5, v); },
     }));
 
-    // Max pickups (queue size)
+    // Queue capacity (saturation hard-cap)
     wrap.appendChild(this.buildNumberField({
-      label: "Queue size",
-      hint: "Max stickmen waiting at the station",
+      label: "Queue capacity",
+      hint: "Hard-cap. Run fails if the queue stays full > 1.5s",
       min: 1,
-      max: 8,
+      max: 12,
       step: 1,
-      value: def.maxPickups ?? 3,
-      onChange: (v) => { def.maxPickups = Math.max(1, Math.round(v)); },
+      value: def.capacity ?? def.maxPickups ?? 5,
+      onChange: (v) => {
+        def.capacity = Math.max(1, Math.round(v));
+        // Drop the legacy alias so the canonical `capacity` is what we save.
+        delete def.maxPickups;
+      },
     }));
 
     return wrap;
@@ -1259,7 +1263,7 @@ export class EditorScene implements BaseScene {
     } else if (kind === "station") {
       const incident = this.level.edges.find((e) => e.a === nodeId || e.b === nodeId);
       if (!incident) { alert("Connect this node to an edge before making it a Station"); return; }
-      this.level.stations.push({ nodeId, emitEdge: incident.id, color: this.currentColor, emitInterval: this.currentInterval, maxPickups: 3 });
+      this.level.stations.push({ nodeId, emitEdge: incident.id, color: this.currentColor, emitInterval: this.currentInterval, capacity: 5 });
       this.syncSpawnColors();
     } else if (kind === "exit") {
       this.level.exits.push({ nodeId });

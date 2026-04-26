@@ -40,21 +40,34 @@
     { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "purple", "at": 11, "interval": 12, "speed": 2.6, "capacity": 5 }
   ],
   "stations": [
-    { "nodeId": "stRed",  "emitEdge": "e_red_in", "color": "red",    "emitInterval": 5, "maxPickups": 3 },
-    { "nodeId": "stYel",  "emitEdge": "e_yel_in", "color": "yellow", "emitInterval": 5, "maxPickups": 3 },
-    { "nodeId": "stBlue", "emitEdge": "e_blu_in", "color": "blue",   "emitInterval": 5, "maxPickups": 3 },
-    { "nodeId": "stPurp", "emitEdge": "e_pur_in", "color": "purple", "emitInterval": 5, "maxPickups": 3 }
+    { "nodeId": "stRed",  "emitEdge": "e_red_in", "color": "red",    "emitInterval": 7, "capacity": 6 },
+    { "nodeId": "stYel",  "emitEdge": "e_yel_in", "color": "yellow", "emitInterval": 7, "capacity": 6 },
+    { "nodeId": "stBlue", "emitEdge": "e_blu_in", "color": "blue",   "emitInterval": 7, "capacity": 6 },
+    { "nodeId": "stPurp", "emitEdge": "e_pur_in", "color": "purple", "emitInterval": 7, "capacity": 6 }
   ],
   "exits": [
     { "nodeId": "exit" }
   ],
   "tools": [
-    { "id": "br_yel",  "type": "barrier", "edgeId": "e_yel_in", "config": { "t": 0.5 } },
-    { "id": "br_blu",  "type": "barrier", "edgeId": "e_blu_in", "config": { "t": 0.5 } },
-    { "id": "br_red",  "type": "barrier", "edgeId": "e_red_in", "config": { "t": 0.5 } },
-    { "id": "br_exit", "type": "barrier", "edgeId": "e_out",    "config": { "t": 0.5 } },
-    { "id": "ut_red",  "type": "uturn",   "edgeId": "e_red_out", "config": { "t": 0.5 } },
-    { "id": "ut_loop", "type": "uturn",   "edgeId": "e_loopB",  "config": { "t": 0.5 } }
+    {
+      "id": "sw_jL",
+      "type": "switch",
+      "nodeId": "jL",
+      "config": {
+        "options": ["e_yel_in", "e_blu_in", "e_red_in", "e_pur_in"],
+        "initial": 0
+      }
+    },
+    {
+      "id": "sw_jR",
+      "type": "switch",
+      "nodeId": "jR",
+      "config": {
+        "options": ["e_out", "e_loopC"],
+        "initial": 0
+      }
+    },
+    { "id": "ut_red", "type": "uturn", "edgeId": "e_red_out", "config": { "t": 0.5 } }
   ],
   "objectives": [
     { "type": "delivery", "target": 26 }
@@ -74,8 +87,9 @@
     { "id": "tree_12", "type": "tree", "x": -4.4, "z":  3.4 }
   ],
   "hints": [
-    "Cumul-close routing: open = yellow, close yel = blue, close yel+blu = red, close yel+blu+red = purple.",
-    "Lock the EXIT barrier to activate the loop — buses recycle through stations and rack up extra pickups.",
-    "U-turn pads (purple): on the red lane = second pickup at stRed; on the loop = thin out a stuck loop."
+    "Left switch picks the station — cycle YELLOW → BLUE → RED → PURPLE.",
+    "Right switch routes EXIT or LOOP — send half-empty buses back through jBackR for another pass.",
+    "The U-turn pad on the RED lane recycles the red bus back through jL — flip the left switch fast for a double pickup elsewhere.",
+    "Plan ahead: every bus needs both switches set before it reaches each junction."
   ]
 }

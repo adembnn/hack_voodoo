@@ -126,52 +126,14 @@
   animation: pf-pulse 800ms infinite;
 }
 
-/* --- Timer pill (right) — chunky red heart-style time pill + quit X --- */
-.hud-time-wrap {
+/* --- Right-side controls (pause + quit) — replaces the legacy timer ring.
+   Kept inside its own wrap so the .hud-topbar 3-column grid layout still
+   works (auto | 1fr | auto) and the Up Next pill stays centered. --- */
+.hud-controls-wrap {
   display: flex;
   align-items: center;
   gap: 10px;
   justify-self: end;
-}
-
-.timer-ring {
-  position: relative;
-  width: 70px;
-  height: 70px;
-  flex-shrink: 0;
-}
-
-.timer-ring svg { display: block; transform: rotate(-90deg); }
-
-.timer-ring .ring-track {
-  fill: var(--cream);
-  stroke: var(--ink);
-  stroke-width: 4;
-}
-
-.timer-ring .ring-progress {
-  fill: none;
-  stroke: var(--green);
-  stroke-width: 8;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 200ms linear, stroke 200ms;
-}
-
-.timer-ring.is-warn .ring-progress { stroke: var(--yellow); }
-.timer-ring.is-bad  .ring-progress { stroke: var(--red); animation: pf-pulse 0.7s infinite; }
-
-.timer-ring .timer-text {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-size: 20px;
-  color: #fff;
-  -webkit-text-stroke: 2.5px var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0 2px 0 var(--ink);
 }
 
 .hud-quit {
@@ -565,10 +527,7 @@
   .hud-queue-label { font-size: 9px; letter-spacing: 0.12em; }
   .hud-queue .q-bus { width: 18px; height: 12px; }
 
-  .hud-time-wrap { gap: 6px; }
-  .timer-ring { width: 56px; height: 56px; }
-  .timer-ring svg { width: 56px; height: 56px; }
-  .timer-ring .timer-text { font-size: 16px; -webkit-text-stroke: 2px var(--ink); }
+  .hud-controls-wrap { gap: 6px; }
   .hud-quit { width: 38px; height: 38px; font-size: 18px; }
 
   /* On phones, lay the action buttons out horizontally along the bottom
@@ -618,9 +577,6 @@
   .hud-coin-glyph { font-size: 16px; }
   .hud-coin-value { font-size: 18px; -webkit-text-stroke: 1.8px var(--ink); }
   .hud-queue-wrap { display: none; }
-  .timer-ring { width: 50px; height: 50px; }
-  .timer-ring svg { width: 50px; height: 50px; }
-  .timer-ring .timer-text { font-size: 14px; }
   .hud-quit { width: 34px; height: 34px; font-size: 16px; }
   .hud-action { width: auto; min-width: 64px; flex: 0 1 80px; padding: 5px 6px 6px; }
   .hud-action-glyph { font-size: 18px; }
@@ -635,9 +591,6 @@
   .hud-topbar { top: 6px; }
   .hud-coin-block { padding: 4px 10px 4px 6px; }
   .hud-coin-value { font-size: 18px; }
-  .timer-ring { width: 46px; height: 46px; }
-  .timer-ring svg { width: 46px; height: 46px; }
-  .timer-ring .timer-text { font-size: 13px; }
   .hud-actions {
     flex-direction: row;
     justify-content: center;
@@ -654,12 +607,16 @@
 .hud-bottom { display: none; }
 
 /* ============================================================
-   TIME'S OUT — full-screen banner shown for ~700 ms when the
-   level timer expires. Mounted into uiRoot by GameScene
-   `triggerTimeOutFail()` then auto-removed before the fail
-   modal opens.
+   STATION SATURÉE — full-screen banner shown for ~700 ms when a
+   station's queue stays at-or-above its hard-cap longer than the
+   saturation grace window. Mounted into uiRoot by GameScene
+   `triggerStationOverflowFail()` then auto-removed before the
+   fail modal opens.
+
+   Visually distinct from the legacy `.timeout-overlay`: deeper
+   red wash + heavier text shadow to read as "klaxon".
    ============================================================ */
-.timeout-overlay {
+.saturation-overlay {
   position: fixed;
   inset: 0;
   z-index: 5000; /* above the canvas, below modals (which sit at 9999) */
@@ -667,40 +624,42 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  background: radial-gradient(circle at center, rgba(255, 60, 71, 0.35) 0%, rgba(0, 0, 0, 0.55) 70%);
-  animation: timeout-flash 700ms ease-out forwards;
+  background: radial-gradient(circle at center, rgba(255, 60, 71, 0.45) 0%, rgba(0, 0, 0, 0.65) 70%);
+  animation: saturation-flash 700ms ease-out forwards;
 }
-.timeout-overlay-text {
+.saturation-overlay-text {
   font-family: var(--font-display, "Fredoka", system-ui, sans-serif);
   font-weight: 800;
   letter-spacing: 0.04em;
-  font-size: clamp(56px, 14vw, 140px);
+  text-align: center;
+  font-size: clamp(40px, 9vw, 110px);
   color: #fff;
   text-shadow:
     0 6px 0 #b3232c,
-    0 12px 24px rgba(0, 0, 0, 0.6);
+    0 12px 26px rgba(0, 0, 0, 0.7);
   -webkit-text-stroke: 4px #2c0d10;
   paint-order: stroke fill;
-  animation: timeout-pop 700ms cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+  animation: saturation-pop 700ms cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
   transform-origin: center;
+  padding: 0 18px;
 }
 
-@keyframes timeout-flash {
+@keyframes saturation-flash {
   0%   { backdrop-filter: brightness(1);   opacity: 0; }
   18%  { backdrop-filter: brightness(1.4); opacity: 1; }
   60%  { opacity: 1; }
   100% { opacity: 0; }
 }
 
-@keyframes timeout-pop {
+@keyframes saturation-pop {
   0%   { transform: scale(0.4) rotate(-3deg); opacity: 0; }
-  35%  { transform: scale(1.18) rotate(1deg); opacity: 1; }
+  35%  { transform: scale(1.14) rotate(1deg); opacity: 1; }
   55%  { transform: scale(0.96) rotate(-0.5deg); }
   75%  { transform: scale(1.04) rotate(0.5deg); }
   100% { transform: scale(1) rotate(0deg); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .timeout-overlay,
-  .timeout-overlay-text { animation-duration: 200ms; animation-timing-function: linear; }
+  .saturation-overlay,
+  .saturation-overlay-text { animation-duration: 200ms; animation-timing-function: linear; }
 }
