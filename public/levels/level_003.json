@@ -1,43 +1,71 @@
 {
   "id": "level_003",
-  "name": "Triple Loop",
+  "name": "Pretzel",
   "difficulty": 3,
-  "par": 3600,
-  "timeLimit": 130,
+  "par": 4500,
+  "timeLimit": 140,
   "nodes": [
-    { "id": "spawn", "pos": { "x": -7, "y": 0 }, "kind": "spawn" },
-    { "id": "j1", "pos": { "x": -3.5, "y": 0 }, "kind": "junction" },
-    { "id": "stR", "pos": { "x": 0, "y": -3.5 }, "kind": "station" },
-    { "id": "stB", "pos": { "x": 0, "y": 0 }, "kind": "station" },
-    { "id": "stY", "pos": { "x": 0, "y": 3.5 }, "kind": "station" },
-    { "id": "j2", "pos": { "x": 3.5, "y": 0 }, "kind": "junction" },
-    { "id": "exit", "pos": { "x": 7, "y": 0 }, "kind": "exit" }
+    { "id": "spawnT", "pos": { "x": -8, "y": -3 }, "kind": "spawn" },
+    { "id": "spawnB", "pos": { "x": -8, "y":  3 }, "kind": "spawn" },
+    { "id": "jLT",    "pos": { "x": -4, "y": -3 }, "kind": "junction" },
+    { "id": "jLB",    "pos": { "x": -4, "y":  3 }, "kind": "junction" },
+    { "id": "stRed",  "pos": { "x":  0, "y": -3 }, "kind": "station" },
+    { "id": "stBlue", "pos": { "x":  0, "y":  3 }, "kind": "station" },
+    { "id": "jC",     "pos": { "x":  0, "y":  0 }, "kind": "junction" },
+    { "id": "stYel",  "pos": { "x":  3, "y": -3 }, "kind": "station" },
+    { "id": "stPur",  "pos": { "x":  3, "y":  3 }, "kind": "station" },
+    { "id": "jR",     "pos": { "x":  6, "y":  0 }, "kind": "junction" },
+    { "id": "exitT",  "pos": { "x":  8, "y": -3 }, "kind": "exit" },
+    { "id": "exitB",  "pos": { "x":  8, "y":  3 }, "kind": "exit" }
   ],
   "edges": [
-    { "id": "e_in", "a": "spawn", "b": "j1" },
-    { "id": "e_r1", "a": "j1", "b": "stR" }, { "id": "e_r2", "a": "stR", "b": "j2" },
-    { "id": "e_b1", "a": "j1", "b": "stB" }, { "id": "e_b2", "a": "stB", "b": "j2" },
-    { "id": "e_y1", "a": "j1", "b": "stY" }, { "id": "e_y2", "a": "stY", "b": "j2" },
-    { "id": "e_out", "a": "j2", "b": "exit" }
+    { "id": "e_inT",     "a": "spawnT", "b": "jLT"   },
+    { "id": "e_inB",     "a": "spawnB", "b": "jLB"   },
+    { "id": "e_lt_red",  "a": "jLT",    "b": "stRed" },
+    { "id": "e_lt_C",    "a": "jLT",    "b": "jC"    },
+    { "id": "e_lb_blue", "a": "jLB",    "b": "stBlue" },
+    { "id": "e_lb_C",    "a": "jLB",    "b": "jC"    },
+    { "id": "e_red_C",   "a": "stRed",  "b": "jC"    },
+    { "id": "e_blue_C",  "a": "stBlue", "b": "jC"    },
+    { "id": "e_C_yel",   "a": "jC",     "b": "stYel" },
+    { "id": "e_C_pur",   "a": "jC",     "b": "stPur" },
+    { "id": "e_yel_R",   "a": "stYel",  "b": "jR"    },
+    { "id": "e_pur_R",   "a": "stPur",  "b": "jR"    },
+    { "id": "e_R_outT",  "a": "jR",     "b": "exitT" },
+    { "id": "e_R_outB",  "a": "jR",     "b": "exitB" }
   ],
   "spawns": [
-    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "red", "at": 1, "interval": 9 },
-    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "blue", "at": 4, "interval": 9 },
-    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "yellow", "at": 7, "interval": 9 }
+    { "nodeId": "spawnT", "startEdge": "e_inT", "busColor": "red",    "at": 1,  "interval": 6  },
+    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "blue",   "at": 3,  "interval": 6  },
+    { "nodeId": "spawnT", "startEdge": "e_inT", "busColor": "yellow", "at": 8,  "interval": 8  },
+    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "purple", "at": 11, "interval": 8  },
+    { "nodeId": "spawnT", "startEdge": "e_inT", "busColor": "purple", "at": 22, "interval": 12 },
+    { "nodeId": "spawnB", "startEdge": "e_inB", "busColor": "yellow", "at": 26, "interval": 12 }
   ],
   "stations": [
-    { "nodeId": "stR", "emitEdge": "e_r1", "color": "red", "emitInterval": 4, "maxPickups": 3 },
-    { "nodeId": "stB", "emitEdge": "e_b1", "color": "blue", "emitInterval": 4, "maxPickups": 3 },
-    { "nodeId": "stY", "emitEdge": "e_y1", "color": "yellow", "emitInterval": 4, "maxPickups": 3 }
+    { "nodeId": "stRed",  "emitEdge": "e_lt_red",  "color": "red",    "emitInterval": 4, "maxPickups": 3 },
+    { "nodeId": "stBlue", "emitEdge": "e_lb_blue", "color": "blue",   "emitInterval": 4, "maxPickups": 3 },
+    { "nodeId": "stYel",  "emitEdge": "e_C_yel",   "color": "yellow", "emitInterval": 5, "maxPickups": 3 },
+    { "nodeId": "stPur",  "emitEdge": "e_C_pur",   "color": "purple", "emitInterval": 5, "maxPickups": 3 }
   ],
   "exits": [
-    { "nodeId": "exit" }
+    { "nodeId": "exitT" },
+    { "nodeId": "exitB" }
   ],
   "tools": [
-    { "id": "sw1", "type": "switch", "nodeId": "j1", "config": { "options": ["e_r1", "e_b1", "e_y1"] } },
-    { "id": "sl_y", "type": "stoplight", "edgeId": "e_y2" }
+    { "id": "sw_jLT", "type": "switch",    "nodeId": "jLT", "config": { "options": ["e_lt_red", "e_lt_C"] } },
+    { "id": "sw_jLB", "type": "switch",    "nodeId": "jLB", "config": { "options": ["e_lb_blue", "e_lb_C"] } },
+    { "id": "sw_jC",  "type": "switch",    "nodeId": "jC",  "config": { "options": ["e_C_yel", "e_C_pur"] } },
+    { "id": "sw_jR",  "type": "switch",    "nodeId": "jR",  "config": { "options": ["e_R_outT", "e_R_outB"] } },
+    { "id": "br_yel", "type": "barrier", "edgeId": "e_yel_R" },
+    { "id": "sz_red", "type": "speedZone", "edgeId": "e_red_C", "config": { "multiplier": 1.6 } }
   ],
   "objectives": [
-    { "type": "delivery", "target": 14 }
+    { "type": "delivery", "target": 22 }
+  ],
+  "hints": [
+    "Four stations, two spawns: route red & yellow through the top, blue & purple through the bottom.",
+    "Use the center crossing switch to direct toward yellow or purple — mind the barrier on the yellow exit.",
+    "The speed zone on the red lane is your timing lifeline when buses pile up."
   ]
 }

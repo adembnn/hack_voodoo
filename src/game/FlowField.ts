@@ -35,15 +35,8 @@ export class FlowField {
       }
       parent.add(group);
       this.byEdge.set(e.def.id, {
-        group,
-        arrows,
-        fromA: true,
-        active: false,
-        length: e.length,
-        ax: e.a.pos3.x,
-        az: e.a.pos3.z,
-        bx: e.b.pos3.x,
-        bz: e.b.pos3.z,
+        group, arrows, fromA: true, active: false, length: e.length,
+        ax: e.a.pos3.x, az: e.a.pos3.z, bx: e.b.pos3.x, bz: e.b.pos3.z,
       });
     }
   }
@@ -78,16 +71,12 @@ export class FlowField {
       const az = ea.fromA ? ea.az : ea.bz;
       const bx = ea.fromA ? ea.bx : ea.ax;
       const bz = ea.fromA ? ea.bz : ea.az;
-      const dx = bx - ax;
-      const dz = bz - az;
+      const dx = bx - ax; const dz = bz - az;
       const yaw = Math.atan2(dx, dz);
-      const len = ea.length;
       const n = ea.arrows.length;
       for (let i = 0; i < n; i++) {
         const u = ((i + this.offset * (ea.active ? 1 : 0.25)) / n) % 1;
-        const fx = ax + dx * u;
-        const fz = az + dz * u;
-        ea.arrows[i].position.set(fx, 0.18, fz);
+        ea.arrows[i].position.set(ax + dx * u, 0.18, az + dz * u);
         ea.arrows[i].rotation.y = yaw;
       }
     }

@@ -15,9 +15,27 @@ export class Station {
   selected = false;
   private highlight: THREE.Mesh;
 
-  constructor(def: StationDef, pos: THREE.Vector3, parent: THREE.Object3D, assets: AssetLoader) {
+  private assets: AssetLoader;
+  /** Optional hook fired every time a new pickup is spawned by this station. */
+  onSpawn?: () => void;
+  /**
+   * When true the station stops emitting new pickups. Existing queued pickups
+   * remain available. Used by GameScene to cap total emissions to the level's
+   * delivery target — that way a perfect run can reach 100% recovery (3★).
+   */
+  paused = false;
+
+  constructor(
+    def: StationDef,
+    pos: THREE.Vector3,
+    parent: THREE.Object3D,
+    assets: AssetLoader,
+    onSpawn?: () => void,
+  ) {
     this.def = def;
     this.color = def.color;
+    this.assets = assets;
+    this.onSpawn = onSpawn;
     this.timer = -(def.emitOffset ?? 0);
     this.obj = assets.get("stop_basic");
     this.obj.position.copy(pos);
@@ -48,7 +66,11 @@ export class Station {
   update(dt: number, graph: PathGraph, parent: THREE.Object3D) {
     this.timer += dt;
     const max = this.def.maxPickups ?? 3;
-    if (this.timer >= this.def.emitInterval && this.activePickups().length < max) {
+    if (
+      !this.paused &&
+      this.timer >= this.def.emitInterval &&
+      this.activePickups().length < max
+    ) {
       this.timer = 0;
       this.spawnPickup(graph, parent);
     }
@@ -70,14 +92,21 @@ export class Station {
     const slotIdx = this.activePickups().length;
     const t = 0.18 + slotIdx * 0.18;
     const pos = graph.pointOnEdge(this.def.emitEdge, t, fromA);
-    const p = new Pickup(this.color, this.def.emitEdge, t, fromA, pos, parent);
+    const p = new Pickup(this.color, this.def.emitEdge, t, fromA, pos, parent, this.assets);
     this.pickups.push(p);
+    this.onSpawn?.();
   }
 
   collect(pickup: Pickup) {
     pickup.taken = true;
     pickup.destroy();
     this.pickups = this.pickups.filter((p) => p !== pickup);
+  }
+
+  takePickup(pickup: Pickup) {
+    pickup.taken = true;
+    this.pickups = this.pickups.filter((p) => p !== pickup);
+    this.timer = 0; // restart spawn timer so next pickup waits a full interval
   }
 
   destroy() {

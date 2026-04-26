@@ -1,44 +1,186 @@
+/* ============================================================
+   PathFlow — Design System "Voodoo Candy"
+   Saturated cartoon palette, chunky 3D-extruded buttons,
+   bold rounded display font with thick stroke + drop shadow.
+   ============================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=Fredoka+One&family=Fredoka:wght@500;600;700&family=Inter:wght@500;600;700;800&display=swap");
+
+@import "./components.css";
 @import "./menus.css";
 @import "./hud.css";
 
 :root {
-  --bg-0: #0e0f1a;
-  --bg-1: #16182b;
-  --fg-0: #ffffff;
-  --fg-1: #c8c8d8;
-  --accent: #ff5b6e;
-  --accent-2: #46d2ff;
-  --warn: #ffcc00;
-  --bad: #ff3c47;
-  --good: #74e07c;
-  --shadow: 0 4px 0 rgba(0, 0, 0, 0.25), 0 12px 32px rgba(0, 0, 0, 0.45);
-  --radius: 14px;
-  --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
-  --font-body: "Nunito", system-ui, sans-serif;
+  /* --- Surfaces -------------------------------------------------- */
+  --cream:        #fff7e8;   /* primary background — soft cream */
+  --cream-2:      #fdecc8;   /* sunken card surface, header strip */
+  --cream-3:      #efd9a0;   /* hover / pressed surface */
+  --tan:          #c79b5e;   /* deeper warm panel (settings page) */
+  --tan-deep:     #a67b3f;
+  --sky-1:        #8fd5f0;   /* sky gradient top */
+  --sky-2:        #b2e3f5;
+  --sky-3:        #d9f1fa;
+  --grass-1:      #94d76b;   /* ground gradient bottom of sky */
+  --grass-2:      #6bb842;
+
+  /* --- Ink / strokes (warm dark brown) --------------------------- */
+  --ink:          #6b4222;   /* primary stroke + shadow color */
+  --ink-2:        #8c5a32;   /* secondary text */
+  --ink-3:        #b08850;   /* tertiary muted */
+  --ink-soft:     #c89e6c;
+  --ink-dark:     #4a2d14;   /* deepest accent */
+
+  /* --- Brand accents (one per CTA) ------------------------------- */
+  --green:        #7ac74f;
+  --green-lip:    #5c9b3f;
+  --green-deep:   #4a8332;
+
+  --blue:         #4ab1ee;
+  --blue-lip:     #2d83be;
+  --blue-deep:    #1d6a9e;
+
+  --orange:       #ffa83a;
+  --orange-lip:   #db7d10;
+  --orange-deep:  #b46208;
+
+  --purple:       #a479e0;
+  --purple-lip:   #7956b8;
+  --purple-deep:  #5e3f96;
+
+  --yellow:       #ffc83c;
+  --yellow-lip:   #e0a50c;
+  --yellow-deep:  #b78605;
+
+  --red:          #ff5b5b;
+  --red-lip:      #d63838;
+  --red-deep:     #a52424;
+
+  --pink:         #ff8aa3;
+  --pink-lip:     #d96080;
+
+  /* --- Semantic shortcuts (legacy aliases) ----------------------- */
+  --paper:        var(--cream);
+  --paper-2:      var(--cream-2);
+  --paper-3:      var(--cream-3);
+  --bg-0:         var(--cream);
+  --bg-1:         var(--cream-2);
+  --fg-0:         var(--ink);
+  --fg-1:         var(--ink-2);
+  --good:         var(--green);
+  --warn:         var(--yellow);
+  --bad:          var(--red);
+  --gold:         var(--yellow);
+  --accent-red:   var(--red);
+  --accent-blue:  var(--blue);
+  --accent-yellow:var(--yellow);
+  --accent-green: var(--green);
+  --accent-pink:  var(--pink);
+  --accent:       var(--green);
+  --accent-2:     var(--blue);
+
+  /* --- Typography ------------------------------------------------ */
+  --font-display: "Fredoka One", "Fredoka", "Baloo 2", system-ui, sans-serif;
+  --font-body:    "Fredoka", "Inter", system-ui, sans-serif;
+  --font-mono:    ui-monospace, monospace;
+
+  /* --- Geometry -------------------------------------------------- */
+  --radius-sm:    14px;
+  --radius:       18px;
+  --radius-lg:    24px;
+  --radius-xl:    32px;
+  --radius-pill:  999px;
+
+  --stroke:        3px;
+  --stroke-strong: 4px;
+  --stroke-xl:     5px;
+
+  /* --- 3D button "lip" (dark band below body) -------------------- */
+  --lip:    6px;
+  --lip-lg: 8px;
+  --press-y: 4px;
+
+  /* --- Shadows --------------------------------------------------- */
+  --shadow-soft: 0 8px 22px rgba(75, 45, 18, 0.18);
+  --shadow-pop:  0 14px 40px rgba(75, 45, 18, 0.26);
+  --shadow-text: 0 3px 0 var(--ink), 0 6px 16px rgba(0, 0, 0, 0.25);
+
+  /* --- Motion ---------------------------------------------------- */
+  --ease-out:      cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out:   cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-bounce:   cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-elastic:  cubic-bezier(0.5, 1.6, 0.4, 1);
+  --t-fast: 100ms;
+  --t-base: 200ms;
+  --t-slow: 360ms;
+
+  /* --- Z-layers -------------------------------------------------- */
+  --z-canvas: 0;
+  --z-ui:     10;
+  --z-nav:    30;
+  --z-modal:  50;
+  --z-toast:  80;
+  --z-boot:   100;
 }
 
-* {
+/* ============================================================
+   Reset & globals
+   ============================================================ */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 
-html, body, #app {
+html, body {
   margin: 0;
   padding: 0;
   width: 100%;
+  /* Prefer dynamic viewport (handles iOS URL bar collapse) with a JS-driven
+     `--vh` fallback so older browsers also get a stable full-screen value. */
   height: 100%;
+  height: calc(var(--vh, 1vh) * 100);
+  height: 100dvh;
   overflow: hidden;
-  background: var(--bg-0);
-  color: var(--fg-0);
+  overscroll-behavior: none;
+  background: var(--cream);
+  color: var(--ink);
   font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.35;
   touch-action: manipulation;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #app {
   position: relative;
   width: 100vw;
-  height: 100vh;
+  height: 100%;
+  height: calc(var(--vh, 1vh) * 100);
+  height: 100dvh;
+  /* Respect iPhone notch / home indicator. Inner overlays opt-in to safe-area
+     padding individually (topbar, bottom-nav, hud-actions). */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* The 3D canvas has to remain edge-to-edge so the world fills the entire
+   viewport; the safe-area padding is reserved for DOM overlays only. */
+#game {
+  margin-top: calc(env(safe-area-inset-top) * -1);
+  margin-bottom: calc(env(safe-area-inset-bottom) * -1);
+  margin-left: calc(env(safe-area-inset-left) * -1);
+  margin-right: calc(env(safe-area-inset-right) * -1);
+  width: 100vw !important;
+  height: 100vh !important;
+  height: calc(var(--vh, 1vh) * 100) !important;
+  height: 100dvh !important;
 }
 
 #game {
@@ -47,7 +189,7 @@ html, body, #app {
   width: 100%;
   height: 100%;
   display: block;
-  z-index: 0;
+  z-index: var(--z-canvas);
 }
 
 #ui-root {
@@ -56,23 +198,38 @@ html, body, #app {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 10;
+  z-index: var(--z-ui);
 }
 
 #ui-root > * {
   pointer-events: auto;
 }
 
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+a { color: inherit; text-decoration: none; }
+
+/* ============================================================
+   Boot splash — chunky brand intro on cream
+   ============================================================ */
+
 #boot-splash {
   position: absolute;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-boot);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 32px;
-  background: linear-gradient(160deg, #1a1c30, #0e0f1a);
+  gap: 28px;
+  background:
+    radial-gradient(ellipse at 50% 40%, var(--sky-3), var(--cream) 70%);
   transition: opacity 400ms ease, visibility 400ms ease;
 }
 
@@ -84,27 +241,154 @@ html, body, #app {
 
 .boot-logo {
   font-family: var(--font-display);
-  font-size: 64px;
-  font-weight: 800;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  letter-spacing: -1px;
+  font-size: clamp(60px, 10vw, 110px);
+  color: #fff;
+  -webkit-text-stroke: 6px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 8px 0 var(--ink), 0 14px 30px rgba(0, 0, 0, 0.25);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  animation: pf-logo-bob 2.4s var(--ease-bounce) infinite;
+}
+
+@keyframes pf-logo-bob {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50%      { transform: translateY(-8px) rotate(1deg); }
 }
 
 .boot-bar {
-  width: 280px;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  width: 240px;
+  height: 14px;
+  background: var(--cream-3);
   border-radius: 999px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink), 0 8px 14px rgba(0, 0, 0, 0.15);
   overflow: hidden;
+  padding: 2px;
 }
 
 .boot-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  transition: width 200ms ease-out;
+  background: linear-gradient(180deg, var(--green), var(--green-lip));
   border-radius: 999px;
+  transition: width 200ms ease-out;
+}
+
+.boot-tagline {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+
+/* ============================================================
+   Utility classes
+   ============================================================ */
+
+.u-ink   { color: var(--ink); }
+.u-ink-2 { color: var(--ink-2); }
+.u-mute  { color: var(--ink-3); }
+.u-display { font-family: var(--font-display); }
+.u-body    { font-family: var(--font-body); }
+
+/* Chunky title with stroke — used on every screen header */
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 7vw, 64px);
+  color: #fff;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--ink), 0 10px 20px rgba(0, 0, 0, 0.18);
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1;
+}
+
+.title.is-sm { font-size: clamp(28px, 5vw, 40px); -webkit-text-stroke: 4px var(--ink); text-shadow: 0 4px 0 var(--ink), 0 8px 14px rgba(0,0,0,0.18); }
+.title.is-xl { font-size: clamp(56px, 9vw, 88px); -webkit-text-stroke: 6px var(--ink); text-shadow: 0 8px 0 var(--ink), 0 14px 28px rgba(0,0,0,0.22); }
+
+.subtitle {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* ============================================================
+   Global animations
+   ============================================================ */
+
+@keyframes pf-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pf-pop {
+  0%   { transform: scale(0.4); opacity: 0; }
+  60%  { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes pf-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+
+@keyframes pf-shake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-4px) rotate(-1deg); }
+  40%      { transform: translateX(4px) rotate(1deg); }
+  60%      { transform: translateX(-3px); }
+  80%      { transform: translateX(3px); }
+}
+
+@keyframes pf-spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pf-cta-bounce {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(0, -6px); }
+}
+
+@keyframes pf-flame {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  50%      { transform: scale(1.1) rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   Global mobile tweaks (boot splash + titles)
+   ============================================================ */
+
+@media (max-width: 767px) {
+  body { font-size: 15px; }
+
+  .boot-logo { font-size: clamp(48px, 14vw, 96px); -webkit-text-stroke: 5px var(--ink); }
+  .boot-bar  { width: min(220px, 60vw); }
+  .boot-tagline { font-size: 12px; letter-spacing: 0.14em; }
+
+  .title    { font-size: clamp(34px, 8vw, 56px); -webkit-text-stroke: 4px var(--ink); }
+  .title.is-sm { font-size: clamp(24px, 6vw, 36px); }
+  .title.is-xl { font-size: clamp(44px, 11vw, 72px); }
+
+  .subtitle { font-size: 18px; }
+}
+
+@media (max-width: 380px) {
+  .boot-logo { font-size: clamp(40px, 13vw, 72px); -webkit-text-stroke: 4px var(--ink); }
+  .boot-bar  { width: min(200px, 70vw); height: 12px; }
 }

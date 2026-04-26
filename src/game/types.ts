@@ -16,14 +16,22 @@ export interface EdgeDef {
   b: string;
 }
 
+import type { BusTypeKey } from "./BusTypes";
+
 export interface SpawnDef {
   nodeId: string;
   startEdge: string;
   busColor: ColorKey;
   at: number;
   interval?: number;
+  /**
+   * Capacity override. If omitted the bus uses its bus-type default.
+   * Kept around for legacy/auto-generated levels that hard-coded a capacity.
+   */
   capacity?: number;
   speed?: number;
+  /** Bus class (capacity, model). Defaults to "basic". */
+  busType?: BusTypeKey;
 }
 
 export interface StationDef {
@@ -41,7 +49,7 @@ export interface ExitDef {
 
 export interface ToolDef {
   id: string;
-  type: "switch" | "stoplight" | "directionSign" | "portal" | "barrier" | "speedZone" | "magnet" | "hole";
+  type: "switch" | "directionSign" | "portal" | "barrier" | "speedZone" | "magnet" | "hole";
   pos?: Vec2;
   edgeId?: string;
   nodeId?: string;
@@ -70,6 +78,7 @@ export interface LevelDef {
   tools: ToolDef[];
   objectives: ObjectiveDef[];
   hints?: string[];
+  decorations?: Array<{ id: string; type: "tree"; x: number; z: number }>;
 }
 
 export const COLOR_HEX: Record<ColorKey, number> = {

@@ -12,6 +12,14 @@ export interface RuntimeEdge {
   a: RuntimeNode;
   b: RuntimeNode;
   length: number;
+  /**
+   * True when the level routing can have buses traverse this edge in both
+   * directions (a→b AND b→a). Set by GameScene after a static reachability
+   * pass from every spawn (see `computeBidirectionalEdges`). When set, the
+   * road is drawn as two parallel lanes and buses are offset onto their
+   * right-hand lane so opposite-direction traffic doesn't collide head-on.
+   */
+  bidirectional?: boolean;
 }
 
 export class PathGraph {

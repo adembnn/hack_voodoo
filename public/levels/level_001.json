@@ -1,42 +1,52 @@
 {
   "id": "level_001",
-  "name": "Loop Detour",
+  "name": "First Stop",
   "difficulty": 1,
   "par": 1500,
   "timeLimit": 90,
   "nodes": [
-    { "id": "spawn", "pos": { "x": -6, "y": 0 }, "kind": "spawn" },
-    { "id": "j1", "pos": { "x": -3, "y": 0 }, "kind": "junction" },
-    { "id": "loopTop", "pos": { "x": 0, "y": -2.5 }, "kind": "station" },
-    { "id": "loopBot", "pos": { "x": 0, "y": 2.5 }, "kind": "station" },
-    { "id": "j2", "pos": { "x": 3, "y": 0 }, "kind": "junction" },
-    { "id": "exit", "pos": { "x": 6, "y": 0 }, "kind": "exit" }
+    { "id": "spawn",   "pos": { "x": -5, "y":  0   }, "kind": "spawn"    },
+    { "id": "j1",      "pos": { "x": -2, "y":  0   }, "kind": "junction" },
+    { "id": "stRed",   "pos": { "x":  0, "y": -1.8 }, "kind": "station"  },
+    { "id": "stBlue",  "pos": { "x":  0, "y":  1.8 }, "kind": "station"  },
+    { "id": "j2",      "pos": { "x":  2, "y":  0   }, "kind": "junction" },
+    { "id": "exit",    "pos": { "x":  5, "y":  0   }, "kind": "exit"     }
   ],
   "edges": [
-    { "id": "e_in", "a": "spawn", "b": "j1" },
-    { "id": "e_top1", "a": "j1", "b": "loopTop" },
-    { "id": "e_top2", "a": "loopTop", "b": "j2" },
-    { "id": "e_bot1", "a": "j1", "b": "loopBot" },
-    { "id": "e_bot2", "a": "loopBot", "b": "j2" },
-    { "id": "e_out", "a": "j2", "b": "exit" }
+    { "id": "e_in",       "a": "spawn",  "b": "j1"     },
+    { "id": "e_red_in",   "a": "j1",     "b": "stRed"  },
+    { "id": "e_red_out",  "a": "stRed",  "b": "j2"     },
+    { "id": "e_blue_in",  "a": "j1",     "b": "stBlue" },
+    { "id": "e_blue_out", "a": "stBlue", "b": "j2"     },
+    { "id": "e_out",      "a": "j2",     "b": "exit"   }
   ],
   "spawns": [
-    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "red", "at": 1, "interval": 7 },
-    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "blue", "at": 4, "interval": 9 }
+    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "red",  "at": 5,  "interval": 8, "speed": 2.6 },
+    { "nodeId": "spawn", "startEdge": "e_in", "busColor": "blue", "at": 9,  "interval": 8, "speed": 2.6 }
   ],
   "stations": [
-    { "nodeId": "loopTop", "emitEdge": "e_top1", "color": "red", "emitInterval": 4, "maxPickups": 3 },
-    { "nodeId": "loopBot", "emitEdge": "e_bot1", "color": "blue", "emitInterval": 4, "maxPickups": 3 }
+    { "nodeId": "stRed",  "emitEdge": "e_red_in",  "color": "red",  "emitInterval": 1.6, "maxPickups": 3 },
+    { "nodeId": "stBlue", "emitEdge": "e_blue_in", "color": "blue", "emitInterval": 1.6, "maxPickups": 3 }
   ],
   "exits": [
     { "nodeId": "exit" }
   ],
   "tools": [
-    { "id": "sw_in", "type": "switch", "nodeId": "j1", "config": { "options": ["e_top1", "e_bot1"] } },
-    { "id": "br_bot", "type": "barrier", "edgeId": "e_bot1" }
+    { "id": "sw_j1", "type": "switch", "nodeId": "j1", "config": { "options": ["e_red_in", "e_blue_in"] } }
   ],
   "objectives": [
     { "type": "delivery", "target": 8 }
   ],
-  "hints": ["Tap the switch at the first junction to send each bus through its color's station."]
+  "decorations": [
+    { "id": "tree_1", "type": "tree", "x": -6, "z": -3 },
+    { "id": "tree_2", "type": "tree", "x": -4, "z":  3 },
+    { "id": "tree_3", "type": "tree", "x":  4, "z": -3 },
+    { "id": "tree_4", "type": "tree", "x":  6, "z":  3 },
+    { "id": "tree_5", "type": "tree", "x":  0, "z": -4 },
+    { "id": "tree_6", "type": "tree", "x":  0, "z":  4 }
+  ],
+  "hints": [
+    "Tap the switch in the middle to send each bus to its matching color station.",
+    "Pick up passengers, then drive to the exit — chain deliveries for combo bonuses!"
+  ]
 }

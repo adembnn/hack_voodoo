@@ -10,11 +10,14 @@ export class Pathfinder {
   static nextEdge(graph: PathGraph, atNodeId: string, comingFromEdge: string | undefined, ctx: PathContext): string | undefined {
     const node = graph.node(atNodeId);
     if (!node) return undefined;
+
+    // Sign/switch overrides are independent of barriers: apply before the blocked filter.
+    // The bus will enter the edge and applyBarrierStop will handle stopping it if needed.
+    const override = ctx.switchOverrides.get(atNodeId);
+    if (override && override !== comingFromEdge && node.edges.includes(override)) return override;
+
     const candidates = node.edges.filter((e) => e !== comingFromEdge && !ctx.blocked.has(e));
     if (candidates.length === 0) return undefined;
-
-    const override = ctx.switchOverrides.get(atNodeId);
-    if (override && candidates.includes(override)) return override;
 
     if (ctx.exits.has(atNodeId)) return undefined;
 

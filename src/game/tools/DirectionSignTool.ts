@@ -18,7 +18,18 @@ export class DirectionSignTool implements Tool {
     this.obj.userData.toolId = def.id;
     parent.add(this.obj);
 
-    this.visual = assets.get("tool_direction");
+    this.visual = assets.get("direction_sign");
+    this.visual.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const m of mats) {
+          const mat = m as THREE.MeshStandardMaterial;
+          mat.map = null;
+          mat.color.setHex(0xff3c47);
+          mat.needsUpdate = true;
+        }
+      }
+    });
     this.obj.add(this.visual);
     attachHitbox(this.obj, def.id);
 

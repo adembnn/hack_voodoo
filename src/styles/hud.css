@@ -1,198 +1,637 @@
+/* ============================================================
+   PathFlow — In-game HUD (Voodoo Candy)
+   Chunky pills, big timer, big power-ups.
+   ============================================================ */
+
 .hud {
   position: absolute;
   inset: 0;
   pointer-events: none;
   font-family: var(--font-display);
 }
-
 .hud > * { pointer-events: auto; }
+.hud > [data-banner],
+.hud > .combo,
+.hud > [data-debug],
+.hud > [data-ff-hint] {
+  pointer-events: none;
+}
 
-.hud-score {
+/* ============================================================
+   Top bar — Score · Up Next · Timer
+   ============================================================ */
+
+.hud-topbar {
   position: absolute;
-  top: 18px;
-  left: 18px;
-  background: rgba(0, 0, 0, 0.45);
-  border-radius: 14px;
-  padding: 10px 18px;
-  font-weight: 800;
-  font-size: 24px;
-  color: white;
-  display: flex;
+  top: max(14px, calc(env(safe-area-inset-top) + 8px));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.hud-topbar > * { pointer-events: auto; }
+
+/* --- Coin pill (left) — replaces the legacy SCORE block --- */
+.hud-coin-block {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  padding: 8px 16px 8px 10px;
+  background: linear-gradient(180deg, var(--yellow), var(--yellow-lip));
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 4px 0 var(--ink), 0 8px 14px rgba(75, 45, 18, 0.22);
+  min-width: 110px;
+  transition: transform 140ms var(--ease-out);
 }
 
-.hud-score .label { font-size: 11px; color: var(--fg-1); font-weight: 600; }
-.hud-score .value { font-size: 28px; }
-
-.hud-time {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  background: rgba(0, 0, 0, 0.45);
-  border-radius: 14px;
-  padding: 10px 18px;
-  font-weight: 800;
+.hud-coin-glyph {
   font-size: 22px;
-  color: white;
+  line-height: 1;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.25));
 }
 
-.hud-time.warn { color: var(--warn); }
-.hud-time.bad { color: var(--bad); }
+.hud-coin-value {
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: #fff;
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+@keyframes hud-coin-flash {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.18); }
+  60%  { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+.hud-coin-block.is-flash {
+  animation: hud-coin-flash 380ms var(--ease-bounce);
+}
+
+/* Legacy SCORE block kept as a no-op so old markup (if any) doesn't visually break */
+.hud-score-block { display: none; }
+
+/* --- Up Next queue (center) --- */
+.hud-queue-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 0 var(--ink), 0 8px 14px rgba(75, 45, 18, 0.18);
+  padding: 6px 14px;
+  min-width: 130px;
+  justify-self: center;
+}
+
+.hud-queue-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--ink-2);
+  line-height: 1;
+}
 
 .hud-queue {
-  position: absolute;
-  top: 18px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   gap: 6px;
-  padding: 8px 12px;
-  background: rgba(0, 0, 0, 0.45);
-  border-radius: 14px;
-  max-width: 60vw;
-  overflow-x: auto;
-  scrollbar-width: none;
+  max-width: 50vw;
+  overflow-x: hidden;
 }
-.hud-queue::-webkit-scrollbar { display: none; }
 
 .hud-queue .q-bus {
-  width: 22px;
-  height: 14px;
-  border-radius: 4px;
+  width: 24px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
   flex-shrink: 0;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .hud-queue .q-bus.next {
-  outline: 2px solid white;
+  outline: 2.5px solid var(--ink);
   outline-offset: 2px;
-  animation: pulse 800ms infinite;
+  animation: pf-pulse 800ms infinite;
 }
 
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
-}
-
-.hud-combo {
-  position: absolute;
-  top: 70px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 32px;
-  font-weight: 800;
-  color: var(--warn);
-  opacity: 0;
-  pointer-events: none;
-  text-shadow: 0 4px 0 rgba(0,0,0,0.4);
-  transition: opacity 180ms;
-}
-
-.hud-combo.active { opacity: 1; animation: comboPop 600ms ease-out; }
-
-@keyframes comboPop {
-  0% { transform: translateX(-50%) scale(0.5); }
-  50% { transform: translateX(-50%) scale(1.3); }
-  100% { transform: translateX(-50%) scale(1); }
-}
-
-.hud-bottom {
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 12px;
-}
-
-.hud-pause {
-  position: absolute;
-  bottom: 18px;
-  right: 18px;
-}
-
-.hud-powerup {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.4);
-  border: 3px solid var(--accent-2);
+/* --- Timer pill (right) — chunky red heart-style time pill + quit X --- */
+.hud-time-wrap {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
+  gap: 10px;
+  justify-self: end;
+}
+
+.timer-ring {
   position: relative;
-  transition: transform 100ms;
+  width: 70px;
+  height: 70px;
+  flex-shrink: 0;
 }
 
-.hud-powerup:active { transform: scale(0.92); }
+.timer-ring svg { display: block; transform: rotate(-90deg); }
 
-.hud-powerup .count {
+.timer-ring .ring-track {
+  fill: var(--cream);
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.timer-ring .ring-progress {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 200ms linear, stroke 200ms;
+}
+
+.timer-ring.is-warn .ring-progress { stroke: var(--yellow); }
+.timer-ring.is-bad  .ring-progress { stroke: var(--red); animation: pf-pulse 0.7s infinite; }
+
+.timer-ring .timer-text {
   position: absolute;
-  bottom: -4px;
-  right: -4px;
-  background: var(--accent);
-  border-radius: 50%;
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.hud-powerup.disabled { opacity: 0.4; pointer-events: none; }
-
-.score-pop {
-  position: absolute;
-  pointer-events: none;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-size: 20px;
+  color: #fff;
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.hud-quit {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  font-family: var(--font-display);
   font-size: 22px;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
-  animation: scorePop 900ms ease-out forwards;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
+.hud-quit:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 
-@keyframes scorePop {
-  0% { transform: translate(-50%, 0) scale(0.4); opacity: 0; }
-  20% { transform: translate(-50%, -10px) scale(1.2); opacity: 1; }
-  100% { transform: translate(-50%, -60px) scale(1); opacity: 0; }
-}
+/* ============================================================
+   (Removed) Bottom power-up bar — SLOW / FAST / SWAP buttons.
+   The `.hud-bottom` element is now unused; styles intentionally
+   left empty so any dangling references do not leak. The seat
+   capacity boost replaces these powerups via .hud-action.
+   ============================================================ */
 
-.hud-banner {
+.hud-bottom { display: none; }
+
+/* ============================================================
+   Fast-forward hint (only visible while pressed)
+   ============================================================ */
+
+.hud-ff-hint {
   position: absolute;
-  top: 120px;
+  bottom: 110px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 10px 20px;
-  background: rgba(0, 0, 0, 0.65);
-  color: var(--warn);
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 18px;
-  letter-spacing: 1px;
-  border-radius: 999px;
-  border: 2px solid var(--warn);
-  opacity: 0;
-  transition: opacity 200ms;
-  pointer-events: none;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--ink-2);
+  background: var(--cream);
+  border: 2px solid var(--ink-3);
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  opacity: 0.95;
+  transition: opacity 400ms;
 }
 
-.hud-banner.active { opacity: 1; }
+.hud-ff-hint.is-faded { opacity: 0; pointer-events: none; }
+
+.hud-ff-hint.is-active {
+  opacity: 1;
+  background: linear-gradient(180deg, var(--green), var(--green-lip));
+  color: #fff;
+  -webkit-text-stroke: 1px var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  animation: pf-pulse 600ms infinite;
+}
+
+.hud-ff-hint.is-active::before { content: "⏵⏵ "; }
+
+/* ============================================================
+   In-run economy actions — Spawn Bus / Place Barrier
+   ============================================================ */
+
+.hud-actions {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(110px, calc(110px + env(safe-area-inset-bottom)));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.hud-action {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 88px;
+  padding: 8px 10px 9px;
+  background: linear-gradient(180deg, var(--cream), color-mix(in srgb, var(--cream) 80%, var(--ink-3)));
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 5px 0 var(--ink), 0 9px 16px rgba(75, 45, 18, 0.20);
+  font-family: var(--font-display);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform var(--t-fast), box-shadow var(--t-fast);
+}
+
+.hud-action:active,
+.hud-action.is-pressed {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--ink), 0 4px 8px rgba(75, 45, 18, 0.16);
+}
+
+.hud-action.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+  filter: grayscale(0.5);
+}
+
+.hud-action.is-armed {
+  background: linear-gradient(180deg, var(--blue), var(--blue-lip));
+  color: #fff;
+  -webkit-text-stroke: 1px var(--ink);
+  paint-order: stroke fill;
+  animation: pf-pulse 700ms infinite;
+}
+
+.hud-action-glyph {
+  font-size: 26px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.18));
+}
+
+.hud-action-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  margin-top: 1px;
+}
+
+.hud-action-cost {
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-action.is-armed .hud-action-cost { color: rgba(255, 255, 255, 0.92); }
+
+/* ============================================================
+   Color picker overlay (used by Spawn Bus action)
+   ============================================================ */
+
+.color-picker-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(75, 45, 18, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  pointer-events: auto;
+  animation: pf-fade-in 180ms var(--ease-out);
+}
+
+.color-picker {
+  position: relative;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 10px 0 var(--ink), 0 16px 32px rgba(75, 45, 18, 0.28);
+  padding: 22px 24px 20px;
+  min-width: 260px;
+  max-width: 340px;
+  animation: pf-modal-in 320ms var(--ease-elastic);
+}
+
+.color-picker-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--ink);
+  text-align: center;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
+.color-picker-sub {
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: center;
+  letter-spacing: 0.14em;
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+.color-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.color-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 8px;
+  background: var(--cream-2, var(--cream));
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 0 var(--ink);
+  font-family: var(--font-display);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform var(--t-fast), box-shadow var(--t-fast);
+}
+
+.color-swatch:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.color-swatch-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.35);
+}
+
+.color-swatch-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.color-picker-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.color-picker-close:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+@keyframes pf-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ============================================================
+   Debug overlay (hidden by default)
+   ============================================================ */
 
 .hud-debug {
   position: absolute;
-  top: 80px;
+  top: 110px;
   left: 18px;
-  padding: 6px 12px;
-  background: rgba(0, 0, 0, 0.6);
-  color: var(--accent-2);
-  font-family: var(--font-display);
-  font-size: 12px;
-  border-radius: 8px;
+  padding: 4px 10px;
+  background: var(--cream);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border-radius: var(--radius-sm);
   pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--ink-3);
+  opacity: 0.7;
+  display: none;
 }
+.hud-debug:not(:empty) { display: block; }
+
+/* ============================================================
+   In-game EOL modal — extra
+   ============================================================ */
+
+.eol-win .eol-stars {
+  margin: 8px auto 14px;
+  justify-content: center;
+}
+
+.eol-win .stats {
+  background: var(--cream-2);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  margin: 8px 0 14px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.eol-win [data-eol-score] { font-variant-numeric: tabular-nums; }
+
+/* Lock notice on the EOL win modal — appears when the player cleared the
+   level but didn't earn the 2★ required to unlock the next one. */
+.eol-lock-note {
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, var(--cream-2), var(--cream-3));
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.3;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.eol-lock-note strong {
+  color: var(--orange-deep);
+  -webkit-text-stroke: 0.5px var(--ink);
+  font-weight: 800;
+}
+
+/* ============================================================
+   Mystery box reveal modal
+   ============================================================ */
+
+.mystery-reveal { padding-top: 36px; }
+
+.reveal-stage {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 800px;
+  margin: 4px 0 8px;
+}
+
+.reveal-card-wrap {
+  width: 140px;
+  height: 180px;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 800ms var(--ease-bounce);
+}
+
+.reveal-card-wrap.is-flipped { transform: rotateY(180deg); }
+
+.reveal-card-back,
+.reveal-card-front {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 6px 0 var(--ink);
+  font-family: var(--font-display);
+  font-size: 84px;
+  color: #fff;
+  backface-visibility: hidden;
+}
+
+.reveal-card-back  { background: linear-gradient(180deg, var(--ink-2), var(--ink)); }
+.reveal-card-front { transform: rotateY(180deg); }
+
+.mystery-reveal.is-rarity-rare { box-shadow: 0 10px 0 var(--ink), 0 0 0 6px var(--blue); }
+.mystery-reveal.is-rarity-legendary {
+  box-shadow: 0 10px 0 var(--ink), 0 0 0 6px var(--yellow);
+  animation: pf-modal-in 360ms var(--ease-elastic), pf-pulse 1.6s var(--ease-out) infinite 360ms;
+}
+
+/* ============================================================
+   Mobile
+   ============================================================ */
+
+/* ============================================================
+   Mobile (≤767 phones, ≤380 compact phones, landscape)
+   ============================================================ */
+
+@media (max-width: 767px) {
+  .hud-topbar {
+    gap: 8px;
+    top: max(10px, calc(env(safe-area-inset-top) + 6px));
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+  }
+  .hud-coin-block { min-width: 86px; padding: 6px 12px 6px 8px; }
+  .hud-coin-glyph { font-size: 18px; }
+  .hud-coin-value { font-size: 22px; -webkit-text-stroke: 2px var(--ink); }
+
+  .hud-queue-wrap { padding: 4px 8px; min-width: 88px; }
+  .hud-queue { max-width: 36vw; gap: 4px; }
+  .hud-queue-label { font-size: 9px; letter-spacing: 0.12em; }
+  .hud-queue .q-bus { width: 18px; height: 12px; }
+
+  .hud-time-wrap { gap: 6px; }
+  .timer-ring { width: 56px; height: 56px; }
+  .timer-ring svg { width: 56px; height: 56px; }
+  .timer-ring .timer-text { font-size: 16px; -webkit-text-stroke: 2px var(--ink); }
+  .hud-quit { width: 38px; height: 38px; font-size: 18px; }
+
+  .hud-actions {
+    bottom: max(96px, calc(96px + env(safe-area-inset-bottom)));
+    gap: 8px;
+  }
+  .hud-action {
+    width: 76px;
+    padding: 6px 8px 7px;
+  }
+  .hud-action-glyph { font-size: 22px; }
+  .hud-action-label { font-size: 10px; letter-spacing: 0.1em; }
+  .hud-action-cost { font-size: 11px; }
+
+  .hud-ff-hint { font-size: 11px; bottom: 88px; padding: 4px 12px; }
+
+  .color-picker { padding: 18px 18px 16px; min-width: 0; max-width: none; width: min(340px, calc(100vw - 32px)); }
+  .color-picker-title { font-size: 20px; }
+  .color-picker-grid { gap: 10px; margin-top: 12px; }
+  .color-swatch { padding: 8px 4px 6px; }
+  .color-swatch-dot { width: 32px; height: 32px; }
+  .color-swatch-label { font-size: 10px; }
+  .color-picker-close { width: 32px; height: 32px; font-size: 18px; top: -10px; right: -10px; }
+
+  .reveal-card-wrap { width: 120px; height: 156px; }
+  .reveal-card-back, .reveal-card-front { font-size: 64px; }
+
+  .banner { font-size: 22px; padding: 10px 22px; -webkit-text-stroke: 1.5px var(--ink); }
+  .combo  { font-size: 44px; -webkit-text-stroke: 4px var(--ink); top: 88px; }
+  .combo .combo-x { font-size: 24px; }
+
+  .eol-win .stats { padding: 10px; }
+}
+
+@media (max-width: 380px) {
+  .hud-topbar { gap: 6px; top: max(8px, env(safe-area-inset-top)); }
+  .hud-coin-block { min-width: 70px; padding: 5px 10px 5px 6px; }
+  .hud-coin-glyph { font-size: 16px; }
+  .hud-coin-value { font-size: 18px; -webkit-text-stroke: 1.8px var(--ink); }
+  .hud-queue-wrap { display: none; }
+  .timer-ring { width: 50px; height: 50px; }
+  .timer-ring svg { width: 50px; height: 50px; }
+  .timer-ring .timer-text { font-size: 14px; }
+  .hud-quit { width: 34px; height: 34px; font-size: 16px; }
+  .hud-action { width: 64px; padding: 5px 6px 6px; }
+  .hud-action-glyph { font-size: 18px; }
+  .hud-action-label { font-size: 9px; }
+  .hud-action-cost { font-size: 10px; }
+  .color-picker-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Landscape on phones — push things tighter against edges */
+@media (max-height: 480px) and (orientation: landscape) {
+  .hud-topbar { top: 6px; }
+  .hud-coin-block { padding: 4px 10px 4px 6px; }
+  .hud-coin-value { font-size: 18px; }
+  .timer-ring { width: 46px; height: 46px; }
+  .timer-ring svg { width: 46px; height: 46px; }
+  .timer-ring .timer-text { font-size: 13px; }
+  .hud-actions { bottom: 70px; gap: 6px; }
+  .hud-action { width: 64px; padding: 4px 6px 5px; }
+  .combo { top: 60px; font-size: 36px; }
+}
+
+/* (Legacy) — keep .hud-bottom hidden if any old code references it. */
+.hud-bottom { display: none; }

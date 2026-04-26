@@ -10,8 +10,8 @@ const MODEL_KEYS = [
   "stop_basic",
   "stop_premium",
   "tool_switch",
-  "tool_stoplight",
   "tool_direction",
+  "direction_sign",
   "tool_portal",
   "tool_barrier",
   "tool_speedzone",
@@ -35,7 +35,10 @@ export class AssetLoader {
     const total = MODEL_KEYS.length;
     for (const key of MODEL_KEYS) {
       try {
-        const path = key === "tool_barrier" ? `./models/barreer.glb` : `./models/${key}.glb`;
+        const path = key === "tool_barrier" ? `./models/barreer.glb`
+          : (key === "passenger_a" || key === "passenger_b") ? `./models/stickmen.glb`
+          : key === "env_tree" ? `./models/tree.glb`
+          : `./models/${key}.glb`;
         const gltf = await this.tryLoad(path);
         this.models.set(key, gltf.scene);
       } catch {
@@ -73,13 +76,84 @@ function cloneScene(src: THREE.Group): THREE.Object3D {
       o.castShadow = true;
       o.receiveShadow = true;
       if (Array.isArray(o.material)) {
-        o.material = o.material.map((m) => m.clone());
+        o.material = o.material.map((m) => toToon(m.clone()));
       } else if (o.material) {
-        o.material = (o.material as THREE.Material).clone();
+        o.material = toToon((o.material as THREE.Material).clone());
       }
     }
   });
   return cloned;
+}
+
+// Shared 3-step gradient ramp — gives MeshToonMaterial pronounced
+// cartoon banding rather than the default soft 2-step ramp.
+let TOON_RAMP: THREE.DataTexture | null = null;
+function getToonRamp(): THREE.DataTexture {
+  if (TOON_RAMP) return TOON_RAMP;
+  // 3 stops: shadow / mid / lit. RGBA format for r137+ compatibility.
+  const data = new Uint8Array([
+    80, 80, 80, 255,
+    175, 175, 175, 255,
+    255, 255, 255, 255,
+  ]);
+  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  TOON_RAMP = tex;
+  return tex;
+}
+
+// Convert any Standard / Physical / Phong / Lambert material into a
+// MeshToonMaterial preserving color, map, transparency, name & emissive
+// info. This kills all specular highlights and gives a strong cartoon read.
+function toToon(mat: THREE.Material): THREE.Material {
+  const m = mat as unknown as {
+    color?: THREE.Color;
+    map?: THREE.Texture | null;
+    normalMap?: THREE.Texture | null;
+    transparent?: boolean;
+    opacity?: number;
+    alphaTest?: number;
+    side?: THREE.Side;
+    vertexColors?: boolean;
+    emissive?: THREE.Color;
+    emissiveMap?: THREE.Texture | null;
+    emissiveIntensity?: number;
+    name?: string;
+    isMeshStandardMaterial?: boolean;
+    isMeshPhysicalMaterial?: boolean;
+    isMeshPhongMaterial?: boolean;
+    isMeshLambertMaterial?: boolean;
+    isMeshToonMaterial?: boolean;
+  };
+  if (m.isMeshToonMaterial) {
+    if (!(mat as THREE.MeshToonMaterial).gradientMap) {
+      (mat as THREE.MeshToonMaterial).gradientMap = getToonRamp();
+      mat.needsUpdate = true;
+    }
+    return mat;
+  }
+  const shouldConvert = m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial;
+  if (!shouldConvert) return mat;
+  const toon = new THREE.MeshToonMaterial({
+    color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+    map: m.map ?? null,
+    normalMap: m.normalMap ?? null,
+    transparent: m.transparent ?? false,
+    opacity: m.opacity ?? 1,
+    alphaTest: m.alphaTest ?? 0,
+    side: m.side ?? THREE.FrontSide,
+    vertexColors: m.vertexColors ?? false,
+    emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+    emissiveMap: m.emissiveMap ?? null,
+    emissiveIntensity: m.emissiveIntensity ?? 1,
+    gradientMap: getToonRamp(),
+  });
+  toon.name = m.name ?? "";
+  mat.dispose();
+  return toon;
 }
 
 function tintedMat(color: number) {
@@ -137,20 +211,6 @@ function makeFallback(key: ModelKey): THREE.Object3D {
     lever.material.name = "BodyColor";
     lever.position.y = 0.25;
     group.add(lever);
-    return group;
-  }
-
-  if (key === "tool_stoplight") {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8), tintedMat(0x222222));
-    post.position.y = 0.45;
-    group.add(post);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.6, 0.25), tintedMat(0x111111));
-    head.position.y = 1.1;
-    group.add(head);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), tintedMat(0xff3c47));
-    lamp.material.name = "BodyColor";
-    lamp.position.set(0, 1.1, 0.13);
-    group.add(lamp);
     return group;
   }
 

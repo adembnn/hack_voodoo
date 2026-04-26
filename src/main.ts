@@ -7,9 +7,12 @@ import { BootScene } from "./scenes/BootScene";
 import { MainMenuScene } from "./scenes/MainMenuScene";
 import { LevelMapScene } from "./scenes/LevelMapScene";
 import { ShopScene } from "./scenes/ShopScene";
+import { SettingsScene } from "./scenes/SettingsScene";
 import { GameScene } from "./scenes/GameScene";
 import { EditorScene } from "./scenes/EditorScene";
 import { ScreenShake } from "./game/fx/ScreenShake";
+import { mountMicroPress } from "./ui/microPress";
+import { tickFromMs as tickSessionTimer } from "./game/SessionTimer";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const uiRoot = document.getElementById("ui-root") as HTMLDivElement;
@@ -25,11 +28,21 @@ renderer.toneMappingExposure = 1.05;
 
 const handleResize = () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
+  // Mobile fix: many phones (iOS Safari especially) collapse/expand the URL
+  // bar on scroll, so `100vh` jumps around. Expose the *current* viewport
+  // height as a CSS variable and let layouts use `calc(var(--vh) * 100)`
+  // instead of `100vh` for a stable full-screen.
+  document.documentElement.style.setProperty(
+    "--vh",
+    `${window.innerHeight * 0.01}px`,
+  );
 };
 window.addEventListener("resize", handleResize);
+window.addEventListener("orientationchange", handleResize);
 handleResize();
 
 GameState.load();
+mountMicroPress();
 
 const assets = new AssetLoader();
 const sceneManager = new SceneManager({ renderer, uiRoot, assets });
@@ -51,6 +64,7 @@ const hideSplash = () => {
   sceneManager.register("menu", () => new MainMenuScene());
   sceneManager.register("levelmap", () => new LevelMapScene());
   sceneManager.register("shop", () => new ShopScene());
+  sceneManager.register("settings", () => new SettingsScene());
   sceneManager.register("game", () => new GameScene());
   sceneManager.register("editor", () => new EditorScene());
 
@@ -68,6 +82,10 @@ const hideSplash = () => {
     shake.update(dt);
     tweenUpdate(timeMs);
     sceneManager.render();
+    // Drive heart regeneration from real wall-time only while the tab is
+    // visible. SessionTimer tracks its own dt internally and clamps it to
+    // avoid huge catch-ups when returning from a hidden tab.
+    tickSessionTimer(timeMs);
     lastFrame = timeMs;
     requestAnimationFrame(tick);
   };

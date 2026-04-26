@@ -3,7 +3,6 @@ import type { AssetLoader } from "../../assets/AssetLoader";
 import type { ToolDef } from "../types";
 import type { PathGraph } from "../PathGraph";
 import { SwitchTool } from "./SwitchTool";
-import { StoplightTool } from "./StoplightTool";
 import { DirectionSignTool } from "./DirectionSignTool";
 import { PortalTool } from "./PortalTool";
 import { BarrierTool } from "./BarrierTool";
@@ -19,7 +18,6 @@ export function makeTool(def: ToolDef, assets: AssetLoader, parent: THREE.Object
   const yaw = resolveEdgeYaw(def, graph);
   switch (def.type) {
     case "switch": return new SwitchTool(def, assets, parent, pos, graph);
-    case "stoplight": return new StoplightTool(def, assets, parent, pos, yaw);
     case "directionSign": return new DirectionSignTool(def, assets, parent, pos);
     case "portal": return new PortalTool(def, assets, parent, pos);
     case "barrier": return new BarrierTool(def, assets, parent, pos, yaw);

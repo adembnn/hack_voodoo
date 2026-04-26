@@ -4,6 +4,8 @@ export interface ScoreState {
   comboTimer: number;
   delivered: number;
   crashed: number;
+  /** Total stickmen pickups spawned by stations during the run. */
+  totalSpawned: number;
 }
 
 const COMBO_WINDOW = 3.0;
@@ -12,7 +14,14 @@ const BASE_DELIVER = 100;
 const BONUS_PER_COMBO = 50;
 
 export class ScoreTracker {
-  state: ScoreState = { score: 0, combo: 0, comboTimer: 0, delivered: 0, crashed: 0 };
+  state: ScoreState = {
+    score: 0,
+    combo: 0,
+    comboTimer: 0,
+    delivered: 0,
+    crashed: 0,
+    totalSpawned: 0,
+  };
 
   update(dt: number) {
     if (this.state.comboTimer > 0) {
@@ -37,10 +46,30 @@ export class ScoreTracker {
     this.state.score = Math.max(0, this.state.score - 50);
   }
 
-  computeStars(par: number): number {
-    if (this.state.score >= par * 1.5) return 3;
-    if (this.state.score >= par) return 2;
-    if (this.state.score >= par * 0.6) return 1;
+  /** Called whenever a station emits a new stickman pickup. */
+  pickupSpawned() {
+    this.state.totalSpawned++;
+  }
+
+  /** Ratio in [0, 1] of stickmen recovered (delivered) vs. spawned. */
+  recoveryRatio(): number {
+    if (this.state.totalSpawned === 0) return 1;
+    return Math.min(1, this.state.delivered / this.state.totalSpawned);
+  }
+
+  /**
+   * Stars are awarded based on % of stickmen recovered:
+   *  - 100%       → 3
+   *  - 80%–<100%  → 2
+   *  - 50%–<80%   → 1
+   *  - < 50%      → 0
+   * If no pickups spawned at all (edge case), award full stars.
+   */
+  computeStars(): number {
+    const r = this.recoveryRatio();
+    if (r >= 1)    return 3;
+    if (r >= 0.8)  return 2;
+    if (r >= 0.5)  return 1;
     return 0;
   }
 }

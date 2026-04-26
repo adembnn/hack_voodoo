@@ -1,0 +1,1138 @@
+/* ============================================================
+   PathFlow — Component library "Voodoo Candy"
+   Chunky 3D-extruded buttons, pill chips with + booster,
+   bottom nav with oversized icons, bundle cards.
+   ============================================================ */
+
+/* ============================================================
+   Buttons — 3D extruded with darker "lip" below
+   ============================================================ */
+
+.btn-3d {
+  --c-top:  var(--green);
+  --c-lip:  var(--green-lip);
+  --c-deep: var(--green-deep);
+  --c-text: #fff;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--c-text);
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink);
+
+  background: linear-gradient(180deg, var(--c-top) 0%, color-mix(in srgb, var(--c-top) 80%, var(--c-lip)) 100%);
+  border-radius: var(--radius-lg);
+  padding: 16px 32px;
+  min-width: 180px;
+  cursor: pointer;
+  outline: none;
+
+  /* Solid lip + soft drop = the unmistakable Voodoo look */
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.10),
+    inset 0 3px 0 rgba(255, 255, 255, 0.35),
+    0 var(--lip) 0 var(--c-lip),
+    0 calc(var(--lip) + 2px) 0 var(--c-deep),
+    0 14px 22px rgba(75, 45, 18, 0.22);
+
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    box-shadow var(--t-fast) var(--ease-out);
+}
+
+.btn-3d::after {
+  /* Inner highlight gloss running across the top half */
+  content: "";
+  position: absolute;
+  top: 6%;
+  left: 8%;
+  right: 8%;
+  height: 35%;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.btn-3d:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.10),
+    inset 0 3px 0 rgba(255, 255, 255, 0.4),
+    0 calc(var(--lip) + 2px) 0 var(--c-lip),
+    0 calc(var(--lip) + 4px) 0 var(--c-deep),
+    0 18px 26px rgba(75, 45, 18, 0.26);
+}
+
+.btn-3d:active,
+.btn-3d.is-pressed {
+  transform: translateY(var(--press-y));
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.08),
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    0 2px 0 var(--c-lip),
+    0 3px 0 var(--c-deep),
+    0 4px 8px rgba(75, 45, 18, 0.18);
+}
+
+.btn-3d:focus-visible {
+  outline: 4px solid color-mix(in srgb, var(--c-top) 70%, white);
+  outline-offset: 4px;
+}
+
+/* Variants */
+.btn-3d.is-green  { --c-top: var(--green);  --c-lip: var(--green-lip);  --c-deep: var(--green-deep); }
+.btn-3d.is-blue   { --c-top: var(--blue);   --c-lip: var(--blue-lip);   --c-deep: var(--blue-deep); }
+.btn-3d.is-orange { --c-top: var(--orange); --c-lip: var(--orange-lip); --c-deep: var(--orange-deep); }
+.btn-3d.is-purple { --c-top: var(--purple); --c-lip: var(--purple-lip); --c-deep: var(--purple-deep); }
+.btn-3d.is-yellow { --c-top: var(--yellow); --c-lip: var(--yellow-lip); --c-deep: var(--yellow-deep); --c-text: var(--ink); }
+.btn-3d.is-red    { --c-top: var(--red);    --c-lip: var(--red-lip);    --c-deep: var(--red-deep); }
+.btn-3d.is-pink   { --c-top: var(--pink);   --c-lip: var(--pink-lip);   --c-deep: var(--red-deep); }
+
+.btn-3d.is-yellow { -webkit-text-stroke: 2px var(--ink); text-shadow: 0 2px 0 var(--ink); }
+
+/* Sizes */
+.btn-3d.is-sm {
+  font-size: 16px;
+  padding: 10px 18px;
+  min-width: 100px;
+  border-radius: var(--radius);
+  --lip: 5px;
+  --press-y: 3px;
+  -webkit-text-stroke: 2px var(--ink);
+}
+
+.btn-3d.is-lg {
+  font-size: 28px;
+  padding: 22px 44px;
+  min-width: 240px;
+  border-radius: var(--radius-xl);
+  --lip: 8px;
+  --press-y: 5px;
+  -webkit-text-stroke: 3px var(--ink);
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+.btn-3d.is-xl {
+  font-size: 36px;
+  padding: 26px 56px;
+  min-width: 280px;
+  border-radius: var(--radius-xl);
+  --lip: 10px;
+  --press-y: 6px;
+  -webkit-text-stroke: 4px var(--ink);
+  text-shadow: 0 4px 0 var(--ink);
+}
+
+.btn-3d.is-block { width: 100%; }
+
+.btn-3d.is-disabled,
+.btn-3d:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  filter: grayscale(0.4);
+}
+
+.btn-3d.is-bouncy { animation: pf-cta-bounce 1300ms var(--ease-bounce) infinite; }
+
+/* Legacy alias — old `.btn-poster` calls fall back to a sensible chunky style. */
+.btn-poster {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: #fff;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  background: linear-gradient(180deg, var(--green), var(--green-lip));
+  border: none;
+  border-radius: var(--radius);
+  padding: 14px 26px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 var(--green-lip), 0 10px 20px rgba(75, 45, 18, 0.2);
+  transition: transform var(--t-fast), box-shadow var(--t-fast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 160px;
+}
+.btn-poster:active,
+.btn-poster.is-pressed {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--green-lip), 0 3px 6px rgba(75, 45, 18, 0.18);
+}
+.btn-poster.is-primary,
+.btn-poster.is-success   { background: linear-gradient(180deg, var(--green), var(--green-lip)); box-shadow: 0 6px 0 var(--green-lip), 0 10px 20px rgba(75,45,18,0.2); }
+.btn-poster.is-secondary { background: linear-gradient(180deg, var(--blue),  var(--blue-lip));  box-shadow: 0 6px 0 var(--blue-lip),  0 10px 20px rgba(75,45,18,0.2); }
+.btn-poster.is-warn      { background: linear-gradient(180deg, var(--yellow),var(--yellow-lip));color: var(--ink); -webkit-text-stroke: 1px var(--ink); box-shadow: 0 6px 0 var(--yellow-lip), 0 10px 20px rgba(75,45,18,0.2); }
+.btn-poster.is-pink      { background: linear-gradient(180deg, #ff6f9c, #d93f72); box-shadow: 0 6px 0 #b22e5d, 0 10px 20px rgba(75,45,18,0.2); }
+.btn-poster.is-ghost     { background: var(--cream); color: var(--ink); -webkit-text-stroke: 0; border: 3px dashed var(--ink-3); box-shadow: 0 4px 0 var(--ink-3); }
+.btn-poster.is-flat      { box-shadow: 0 4px 0 var(--ink-soft); }
+.btn-poster.is-sm        { font-size: 14px; padding: 8px 16px; min-width: 80px; }
+.btn-poster.is-lg        { font-size: 26px; padding: 18px 36px; min-width: 220px; }
+.btn-poster.is-xl        { font-size: 32px; padding: 22px 44px; min-width: 260px; -webkit-text-stroke: 3px var(--ink); text-shadow: 0 3px 0 var(--ink); }
+.btn-poster.is-block     { width: 100%; }
+.btn-poster.is-bouncy    { animation: pf-cta-bounce 1300ms var(--ease-bounce) infinite; }
+.btn-poster.is-disabled,
+.btn-poster:disabled     { opacity: 0.5; pointer-events: none; }
+
+/* Make sure legacy .btn callers don't break — generic chunky fallback */
+.btn {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: #fff;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  background: linear-gradient(180deg, var(--green), var(--green-lip));
+  border: none;
+  border-radius: var(--radius);
+  padding: 14px 26px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 var(--green-lip), 0 10px 20px rgba(75, 45, 18, 0.2);
+  transition: transform var(--t-fast), box-shadow var(--t-fast);
+}
+.btn:active,
+.btn.is-pressed { transform: translateY(4px); box-shadow: 0 2px 0 var(--green-lip), 0 3px 6px rgba(75,45,18,0.18); }
+.btn.ghost {
+  background: var(--cream);
+  color: var(--ink);
+  -webkit-text-stroke: 0;
+  box-shadow: 0 4px 0 var(--ink-3), 0 6px 12px rgba(75,45,18,0.15);
+  border: 3px dashed var(--ink-3);
+}
+.btn.ghost:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink-3); }
+.btn.secondary { background: linear-gradient(180deg, var(--blue), var(--blue-lip)); box-shadow: 0 6px 0 var(--blue-lip), 0 10px 20px rgba(75, 45, 18, 0.2); }
+.btn.secondary:active { box-shadow: 0 2px 0 var(--blue-lip); }
+.btn.small { font-size: 14px; padding: 8px 16px; box-shadow: 0 4px 0 var(--green-lip); }
+.btn.small:active { box-shadow: 0 1px 0 var(--green-lip); }
+
+/* ============================================================
+   Pills — coin / heart / status (chunky outlined)
+   ============================================================ */
+
+.pill-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px 6px 8px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink), 0 8px 14px rgba(75, 45, 18, 0.15);
+  white-space: nowrap;
+}
+
+.pill-3d .pill-icon-bubble {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--yellow), var(--yellow-lip));
+  border: 3px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--ink);
+  flex-shrink: 0;
+  margin: -6px 0;
+  box-shadow: 0 3px 0 var(--ink), inset 0 -2px 0 rgba(0,0,0,0.1), inset 0 2px 0 rgba(255,255,255,0.4);
+}
+
+.pill-3d.is-heart .pill-icon-bubble {
+  /* Now displays a red ❤ glyph rather than a coloured circle background.
+     The numeric heart-count is shown as a small badge at the bottom-right. */
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--red);
+  font-size: 30px;
+  line-height: 1;
+  -webkit-text-stroke: 1.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink);
+  position: relative;
+  margin: -10px 0;
+  width: 40px;
+  height: 40px;
+}
+
+.pill-3d.is-heart .pill-icon-bubble .heart-glyph {
+  font-family: var(--font-display);
+  filter: drop-shadow(0 2px 4px rgba(220, 60, 60, 0.4));
+}
+
+.pill-3d.is-heart .pill-icon-bubble .pill-heart-count {
+  position: absolute;
+  right: -6px;
+  bottom: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--ink), color-mix(in srgb, var(--ink) 70%, #000));
+  color: #fff;
+  border: 2px solid var(--cream);
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  box-shadow: 0 2px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-3d .pill-value {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.pill-3d .pill-plus {
+  position: absolute;
+  right: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--green), var(--green-lip));
+  border: 3px solid var(--ink);
+  color: #fff;
+  -webkit-text-stroke: 1.5px var(--ink);
+  font-family: var(--font-display);
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 var(--ink), inset 0 -2px 0 rgba(0,0,0,0.1);
+  cursor: pointer;
+  padding: 0;
+}
+
+.pill-3d.is-flash {
+  animation: pf-pill-flash 700ms var(--ease-bounce);
+}
+
+@keyframes pf-pill-flash {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.18) rotate(-3deg); }
+  70%  { transform: scale(1.05) rotate(2deg); }
+  100% { transform: scale(1); }
+}
+
+.pill-3d.is-pulse { animation: pf-pulse 1.4s var(--ease-out) infinite; }
+
+/* Legacy alias — bare `.pill` keeps working for old callers. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink), 0 6px 12px rgba(75, 45, 18, 0.15);
+  white-space: nowrap;
+}
+.pill .pill-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+.pill.is-flash { animation: pf-pill-flash 700ms var(--ease-bounce); }
+.pill.is-pulse { animation: pf-pulse 1.4s var(--ease-out) infinite; }
+.pill.is-gold  { background: linear-gradient(180deg, var(--yellow), var(--yellow-lip)); }
+.pill.is-red   { background: linear-gradient(180deg, var(--red),    var(--red-lip));    color: #fff; }
+.pill.is-blue  { background: linear-gradient(180deg, var(--blue),   var(--blue-lip));   color: #fff; }
+.pill.is-ink   { background: var(--ink); color: var(--cream); }
+.pill.is-flat  { box-shadow: 0 2px 0 var(--ink-soft); }
+.pill .pill-value {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ============================================================
+   Bottom Navigation — 3 chunky tabs (Shop / Home / Settings)
+   ============================================================ */
+
+.bottom-nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 130px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: end;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 247, 232, 0.85) 35%, var(--cream) 65%);
+  z-index: var(--z-nav);
+  pointer-events: none;
+}
+
+/* (Removed) horizontal blue rail behind the bottom-nav icons. */
+
+.nav-tab {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 4px 6px;
+  background: none;
+  cursor: pointer;
+  position: relative;
+  transition: transform var(--t-fast) var(--ease-out);
+  border: none;
+}
+
+.nav-tab .nav-icon {
+  width: 86px;
+  height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  border-radius: 50%;
+  position: relative;
+  filter: drop-shadow(0 4px 0 rgba(75, 45, 18, 0.22));
+  transition: transform var(--t-fast) var(--ease-out), filter var(--t-fast);
+}
+
+/* The Shop and Settings icons are noticeably smaller in the source emoji
+   set than the central bus glyph, so bump them up to even out the visual
+   weight across the bottom nav. */
+.nav-tab[data-nav="shop"]     .nav-icon,
+.nav-tab[data-nav="settings"] .nav-icon {
+  font-size: 72px;
+  width: 96px;
+  height: 96px;
+}
+
+.nav-tab .nav-label {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--ink);
+  -webkit-text-stroke: 2.5px var(--ink);
+  -webkit-text-fill-color: #fff;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink);
+  margin-top: 0;
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+
+.nav-tab:hover .nav-icon  { transform: translateY(-3px); }
+.nav-tab:active .nav-icon { transform: translateY(2px); }
+
+.nav-tab.is-active .nav-label { opacity: 1; }
+.nav-tab.is-active .nav-icon {
+  transform: translateY(-18px) scale(1.25);
+  filter: drop-shadow(0 8px 0 rgba(75, 45, 18, 0.28));
+}
+
+/* The "active tab" pulls a cream tab-bump up out of the bar so it feels grounded */
+.nav-tab.is-active::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 110px;
+  height: 70px;
+  background: var(--cream);
+  border-top-left-radius: 36px;
+  border-top-right-radius: 36px;
+  border-top: 4px solid var(--blue);
+  border-left: 4px solid var(--blue);
+  border-right: 4px solid var(--blue);
+  z-index: -1;
+}
+
+/* ============================================================
+   Cards & bundles
+   ============================================================ */
+
+.card-3d {
+  position: relative;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: 0 6px 0 var(--ink), 0 14px 28px rgba(75, 45, 18, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-3d.is-flat   { box-shadow: 0 4px 0 var(--ink-soft), 0 10px 20px rgba(75, 45, 18, 0.12); border-color: var(--ink-soft); }
+.card-3d.is-clickable { cursor: pointer; transition: transform var(--t-fast); }
+.card-3d.is-clickable:hover  { transform: translateY(-2px); }
+.card-3d.is-clickable:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink), 0 4px 10px rgba(75, 45, 18, 0.12); }
+
+/* Bundle card with a colored band underneath */
+.bundle-card {
+  position: relative;
+  background: var(--cream);
+  border-radius: var(--radius-lg);
+  padding: 14px 14px 0;
+  box-shadow: 0 6px 0 var(--ink), 0 14px 28px rgba(75, 45, 18, 0.16);
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.bundle-card .bundle-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 6px 4px 14px;
+}
+
+.bundle-card .bundle-thumb {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  filter: drop-shadow(0 4px 0 rgba(75, 45, 18, 0.25));
+}
+
+.bundle-card .bundle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bundle-card .bundle-foot {
+  margin: 0 -14px 0;
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  background: var(--orange);
+  border-top: 3px solid var(--ink);
+}
+
+.bundle-card .bundle-name {
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink);
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.bundle-card .bundle-rewards {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.bundle-card .reward-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.bundle-card .reward-tile .reward-glyph {
+  font-size: 38px;
+  filter: drop-shadow(0 3px 0 rgba(75, 45, 18, 0.2));
+}
+
+.bundle-card .one-time-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--cream-2);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 4px 12px;
+  box-shadow: 0 3px 0 var(--ink);
+  z-index: 2;
+}
+
+.bundle-card.is-bundle-purple .bundle-foot { background: var(--purple); }
+.bundle-card.is-bundle-blue   .bundle-foot { background: var(--blue); }
+.bundle-card.is-bundle-pink   .bundle-foot { background: var(--pink); }
+.bundle-card.is-bundle-yellow .bundle-foot { background: var(--yellow); }
+
+/* Section heading for shop / settings groups */
+.section-heading {
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--ink);
+  margin: 8px 0 4px;
+  text-align: center;
+}
+
+.section-heading.is-light {
+  color: var(--ink-2);
+  font-size: 22px;
+}
+
+/* ============================================================
+   Modal / overlay
+   ============================================================ */
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(75, 45, 18, 0.5);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--z-modal);
+  animation: pf-fade-in 200ms var(--ease-out);
+}
+
+.modal {
+  position: relative;
+  background: var(--cream);
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 10px 0 var(--ink), 0 20px 50px rgba(0, 0, 0, 0.3);
+  padding: 30px 24px 22px;
+  min-width: 0;
+  max-width: 380px;
+  width: min(380px, calc(100vw - 32px));
+  /* Cap height to viewport so the modal scrolls internally on small phones
+     (EOL stats + actions are taller than 568px iPhone SE landscape). */
+  max-height: calc(var(--vh, 1vh) * 100 - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: pf-modal-in 360ms var(--ease-elastic);
+}
+
+@keyframes pf-modal-in {
+  from { opacity: 0; transform: translateY(40px) scale(0.85); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal h2 {
+  font-family: var(--font-display);
+  margin: 0;
+  font-size: 40px;
+  color: #fff;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 var(--ink);
+  line-height: 1;
+}
+
+.modal h2.is-success { -webkit-text-fill-color: var(--green); }
+.modal h2.is-fail    { -webkit-text-fill-color: var(--red); }
+
+.modal p { margin: 0; color: var(--ink-2); font-size: 15px; font-weight: 600; }
+
+.modal .stats {
+  display: flex;
+  justify-content: space-around;
+  gap: 10px;
+  margin: 6px 0 2px;
+}
+
+.modal .stats .stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.modal .stats .label {
+  color: var(--ink-3);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-family: var(--font-display);
+}
+
+.modal .stats .value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--ink);
+}
+
+.modal .actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.modal .secondary-actions {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.modal .secondary-actions a,
+.modal .secondary-actions button {
+  background: none;
+  border: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  padding: 6px 12px;
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+.modal .secondary-actions a:hover,
+.modal .secondary-actions button:hover { color: var(--ink); }
+
+.modal .ribbon {
+  position: absolute;
+  top: -14px;
+  right: -10px;
+  background: linear-gradient(180deg, var(--yellow), var(--yellow-lip));
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 14px;
+  padding: 6px 14px;
+  text-transform: uppercase;
+  transform: rotate(8deg);
+  box-shadow: 0 4px 0 var(--ink), 0 6px 12px rgba(0,0,0,0.18);
+}
+
+/* ============================================================
+   Banners (in-game COMBO / CLUTCH alerts)
+   ============================================================ */
+
+.banner {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 28px;
+  background: linear-gradient(180deg, var(--cream), var(--cream-2));
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 0 var(--ink), 0 14px 28px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  white-space: nowrap;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  -webkit-text-fill-color: #fff;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+.banner.is-pop  { animation: pf-banner-pop 1100ms var(--ease-bounce) forwards; }
+.banner.is-red  { background: linear-gradient(180deg, var(--red), var(--red-lip)); }
+.banner.is-blue { background: linear-gradient(180deg, var(--blue), var(--blue-lip)); }
+.banner.is-gold { background: linear-gradient(180deg, var(--yellow), var(--yellow-lip)); }
+.banner.is-ink  { background: linear-gradient(180deg, var(--ink-2), var(--ink)); }
+.banner.is-purple { background: linear-gradient(180deg, var(--purple), var(--purple-lip)); }
+
+@keyframes pf-banner-pop {
+  0%   { transform: translate(-50%, 50px) scale(0.4) rotate(-8deg); opacity: 0; }
+  20%  { transform: translate(-50%, 0)    scale(1.2)  rotate(2deg); opacity: 1; }
+  35%  { transform: translate(-50%, 0)    scale(1)    rotate(-1deg); }
+  85%  { transform: translate(-50%, 0)    scale(1)    rotate(0deg); opacity: 1; }
+  100% { transform: translate(-50%, -20px) scale(0.85); opacity: 0; }
+}
+
+/* ============================================================
+   Combo counter (huge)
+   ============================================================ */
+
+.combo {
+  position: absolute;
+  top: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 56px;
+  color: #fff;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-base);
+}
+
+.combo .combo-x { font-size: 30px; }
+.combo.is-active { opacity: 1; }
+.combo.is-tier-2 { -webkit-text-fill-color: var(--blue);   animation: pf-pulse 600ms infinite; }
+.combo.is-tier-3 { -webkit-text-fill-color: var(--orange); animation: pf-pulse 500ms infinite; }
+.combo.is-tier-4 { -webkit-text-fill-color: var(--red);    animation: pf-flame 380ms infinite; }
+.combo.is-tier-5 { -webkit-text-fill-color: var(--yellow); animation: pf-flame 320ms infinite; }
+
+/* ============================================================
+   Score popup — flies up from world-space event
+   ============================================================ */
+
+.score-pop {
+  position: absolute;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink);
+  animation: pf-score-pop 950ms var(--ease-out) forwards;
+  z-index: 30;
+}
+
+.score-pop.is-gold { -webkit-text-fill-color: var(--yellow); }
+.score-pop.is-bad  { -webkit-text-fill-color: var(--red); }
+.score-pop.is-blue { -webkit-text-fill-color: var(--blue); }
+
+@keyframes pf-score-pop {
+  0%   { transform: translate(-50%, 0)    scale(0.4) rotate(-8deg); opacity: 0; }
+  20%  { transform: translate(-50%, -10px) scale(1.3) rotate(4deg); opacity: 1; }
+  100% { transform: translate(-50%, -70px) scale(1)   rotate(0deg); opacity: 0; }
+}
+
+/* ============================================================
+   Coin shower coins (flying tokens)
+   ============================================================ */
+
+.coin-fly {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--yellow), var(--yellow-lip));
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  pointer-events: none;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.coin-fly::after { content: "★"; }
+
+/* ============================================================
+   Stars (level scoring)
+   ============================================================ */
+
+.stars {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  font-size: 1em;
+  color: var(--cream-3);
+  line-height: 1;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  transition: color var(--t-base), transform var(--t-base) var(--ease-bounce);
+}
+
+.star::before { content: "★"; display: block; line-height: 1; }
+
+.star.is-filled {
+  color: var(--yellow);
+  text-shadow:
+    -2px 0   0 var(--ink),
+     2px 0   0 var(--ink),
+     0   -2px 0 var(--ink),
+     0    2px 0 var(--ink),
+     2px  3px 0 var(--ink),
+     0    6px 14px rgba(0, 0, 0, 0.2);
+}
+
+.star.is-pop { animation: pf-pop 460ms var(--ease-bounce); }
+
+.stars.is-lg { font-size: 44px; gap: 12px; }
+.stars.is-xl { font-size: 64px; gap: 16px; }
+
+/* ============================================================
+   Chips (mini badges)
+   ============================================================ */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 4px 12px;
+  background: var(--cream-2);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.chip.is-red    { background: linear-gradient(180deg, var(--red), var(--red-lip));      color: #fff; -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill; }
+.chip.is-blue   { background: linear-gradient(180deg, var(--blue), var(--blue-lip));    color: #fff; -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill; }
+.chip.is-yellow { background: linear-gradient(180deg, var(--yellow), var(--yellow-lip)); color: var(--ink); }
+.chip.is-green  { background: linear-gradient(180deg, var(--green), var(--green-lip));  color: #fff; -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill; }
+.chip.is-ink    { background: var(--ink); color: #fff; }
+
+/* Toggle (settings page) */
+.toggle-3d {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--ink-soft);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+  transition: background var(--t-base);
+}
+
+.toggle-3d::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, #f0d990);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  transition: left var(--t-base) var(--ease-bounce);
+}
+
+.toggle-3d.is-on {
+  background: linear-gradient(180deg, var(--green), var(--green-lip));
+}
+
+.toggle-3d.is-on::after {
+  left: 30px;
+  background: linear-gradient(180deg, var(--yellow), var(--yellow-lip));
+}
+
+/* ============================================================
+   Icon-tile button (Vibration / Sound buttons in settings)
+   ============================================================ */
+
+.icon-tile {
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, var(--green), var(--green-lip));
+  border: 4px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 6px 0 var(--ink), 0 10px 18px rgba(75, 45, 18, 0.18);
+  color: #fff;
+  font-size: 38px;
+  cursor: pointer;
+  position: relative;
+  transition: transform var(--t-fast), box-shadow var(--t-fast);
+}
+
+.icon-tile:active,
+.icon-tile.is-pressed {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--ink), 0 4px 8px rgba(75, 45, 18, 0.16);
+}
+
+.icon-tile.is-off { background: linear-gradient(180deg, var(--ink-soft), var(--ink-3)); }
+.icon-tile.is-blue  { background: linear-gradient(180deg, var(--blue), var(--blue-lip)); }
+
+/* ============================================================
+   Settings page surface (tan/brown wood look)
+   ============================================================ */
+
+.settings-page {
+  background: linear-gradient(180deg, var(--cream-2) 0%, var(--cream-2) 18%, var(--tan) 18%, var(--tan-deep) 100%);
+}
+
+.settings-strip {
+  position: absolute;
+  left: 0; right: 0;
+  top: 64px;
+  height: 22px;
+  background: linear-gradient(180deg, var(--cream-3) 0%, var(--tan) 100%);
+  z-index: 0;
+}
+
+/* Card on tan background — slightly different style */
+.settings-card {
+  background: rgba(255, 255, 255, 0.18);
+  border: 3px solid var(--ink-2);
+  border-radius: var(--radius-lg);
+  padding: 20px 18px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+/* ============================================================
+   Loader / spinner
+   ============================================================ */
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 4px solid var(--cream-3);
+  border-top-color: var(--green);
+  animation: pf-spin-slow 700ms linear infinite;
+}
+
+/* ============================================================
+   Mobile tweaks
+   ============================================================ */
+
+/* ============================================================
+   Mobile breakpoints (≤767 = phones, ≤380 = compact)
+   ============================================================ */
+
+@media (max-width: 767px) {
+  /* --- 3D buttons scale down --- */
+  .btn-3d        { font-size: 18px; padding: 12px 22px; min-width: 140px; }
+  .btn-3d.is-sm  { font-size: 14px; padding: 8px 14px;  min-width: 80px; }
+  .btn-3d.is-lg  { font-size: 22px; padding: 16px 32px; min-width: 200px; }
+  .btn-3d.is-xl  { font-size: 26px; padding: 20px 32px; min-width: 200px; }
+
+  .btn          { font-size: 17px; padding: 12px 22px; }
+  .btn-poster   { font-size: 17px; padding: 12px 22px; min-width: 140px; }
+  .btn-poster.is-lg { font-size: 22px; padding: 16px 28px; min-width: 200px; }
+  .btn-poster.is-xl { font-size: 28px; padding: 20px 36px; min-width: 220px; }
+
+  /* --- Modal --- */
+  .modal { padding: 24px 18px 18px; gap: 12px; }
+  .modal h2 { font-size: 32px; -webkit-text-stroke: 4px var(--ink); text-shadow: 0 4px 0 var(--ink); }
+  .modal .stats .value { font-size: 24px; }
+  .modal .stats .label { font-size: 10px; }
+  .modal .ribbon { font-size: 12px; padding: 4px 10px; top: -10px; right: -6px; }
+
+  /* --- Bottom nav --- */
+  .bottom-nav { height: 110px; }
+  .nav-tab .nav-icon { width: 70px; height: 70px; font-size: 44px; }
+  .nav-tab[data-nav="shop"] .nav-icon,
+  .nav-tab[data-nav="settings"] .nav-icon { width: 78px; height: 78px; font-size: 56px; }
+  .nav-tab .nav-label { font-size: 16px; }
+  .nav-tab.is-active .nav-icon { transform: translateY(-12px) scale(1.18); }
+  .nav-tab.is-active::before { width: 90px; height: 56px; }
+
+  /* --- Cards / bundles --- */
+  .card-3d { padding: 12px; }
+  .bundle-card { padding: 10px 10px 0; }
+  .bundle-card .bundle-thumb { width: 64px; height: 64px; font-size: 40px; }
+  .bundle-card .bundle-thumb-coins { font-size: 48px; }
+  .bundle-card .bundle-name { font-size: 22px; -webkit-text-stroke: 2.5px var(--ink); text-shadow: 0 2px 0 var(--ink); }
+  .bundle-card .reward-tile .reward-glyph { font-size: 28px; }
+  .bundle-card .reward-tile { font-size: 14px; }
+  .bundle-card .bundle-foot { padding: 10px 12px; gap: 8px; margin: 0 -10px 0; }
+  .bundle-card .bundle-coins-amount { font-size: 28px; -webkit-text-stroke: 2.5px var(--ink); text-shadow: 0 2px 0 var(--ink); }
+  .bundle-card .one-time-tag { font-size: 11px; padding: 3px 9px; top: 8px; left: 8px; }
+
+  /* --- Coin pack grid: tighter columns --- */
+  .coin-pack-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .coin-pack { padding: 10px 6px 8px; }
+  .coin-pack .coin-pack-glyph { font-size: 36px; }
+  .coin-pack .coin-pack-amount { font-size: 18px; -webkit-text-stroke: 2px var(--ink); }
+
+  /* --- Section heading --- */
+  .section-heading { font-size: 22px; }
+  .section-heading.is-light { font-size: 18px; }
+
+  /* --- Stars / chips / icon-tile --- */
+  .stars.is-lg { font-size: 36px; gap: 8px; }
+  .stars.is-xl { font-size: 50px; gap: 12px; }
+  .icon-tile { width: 64px; height: 64px; font-size: 32px; }
+}
+
+@media (max-width: 380px) {
+  .btn-3d         { font-size: 16px; padding: 10px 18px; min-width: 120px; }
+  .btn-3d.is-xl   { font-size: 22px; padding: 16px 26px; min-width: 180px; }
+  .modal          { padding: 22px 14px 14px; }
+  .modal h2       { font-size: 28px; -webkit-text-stroke: 3.5px var(--ink); }
+  .bottom-nav     { height: 96px; }
+  .nav-tab .nav-icon { width: 60px; height: 60px; font-size: 38px; }
+  .nav-tab[data-nav="shop"] .nav-icon,
+  .nav-tab[data-nav="settings"] .nav-icon { width: 68px; height: 68px; font-size: 48px; }
+  .nav-tab .nav-label { font-size: 13px; }
+  .bundle-card .bundle-body { grid-template-columns: 1fr; gap: 8px; padding: 6px 4px 10px; }
+  .bundle-card .bundle-thumb { margin: 0 auto; }
+  .coin-pack-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Landscape on phones — bottom-nav must be smaller to leave room */
+@media (max-height: 480px) and (orientation: landscape) {
+  .bottom-nav { height: 76px; }
+  .nav-tab .nav-icon { width: 50px; height: 50px; font-size: 32px; }
+  .nav-tab[data-nav="shop"] .nav-icon,
+  .nav-tab[data-nav="settings"] .nav-icon { width: 56px; height: 56px; font-size: 38px; }
+  .nav-tab .nav-label { font-size: 12px; }
+  .nav-tab.is-active::before { width: 76px; height: 44px; }
+  .modal { padding: 18px 16px 14px; gap: 10px; }
+  .modal h2 { font-size: 26px; }
+}
