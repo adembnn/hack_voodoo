@@ -569,7 +569,7 @@ export class GameScene implements BaseScene {
       anchor = new THREE.Vector3(switchDef.pos.x, 0, switchDef.pos.y);
     }
     if (!anchor) return;
-    this.tutorialHand = new TutorialHand(this.scene, anchor);
+    this.tutorialHand = new TutorialHand(this.scene, anchor, this.camera);
   }
 
   /**
