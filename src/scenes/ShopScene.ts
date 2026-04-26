@@ -110,19 +110,10 @@ export class ShopScene implements BaseScene {
       <div class="shop-content">
         <h1 class="title is-sm shop-page-title">Shop</h1>
 
-        <h2 class="section-heading">Special Offers</h2>
-        ${SPECIAL_OFFERS.map((b) => this.renderBundle(b, true)).join("")}
-
-        <h2 class="section-heading">Bundles</h2>
-        ${BUNDLES.map((b) => this.renderBundle(b, false)).join("")}
-
         <h2 class="section-heading">Coins</h2>
         <div class="coin-pack-grid">
           ${COIN_PACKS.map((p) => this.renderCoinPack(p)).join("")}
         </div>
-
-        <h2 class="section-heading">Try Your Luck</h2>
-        ${this.renderMysteryBox()}
       </div>
       ${bottomNavMarkup("shop")}
     `;
